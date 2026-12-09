@@ -1289,9 +1289,9 @@ button:disabled .mj-tile {
         }
 
         evaluations.sort(function (a, b) {
-          if (a.shanten ! b.shanten) return a.shanten - b.shanten;
-          if (b.totalUkeireCount ! a.totalUkeireCount) return b.totalUkeireCount - a.totalUkeireCount;
-          if (b.ukeireTiles.length ! a.ukeireTiles.length) return b.ukeireTiles.length - a.ukeireTiles.length;
+          if (a.shanten !== b.shanten) return a.shanten - b.shanten;
+          if (b.totalUkeireCount !== a.totalUkeireCount) return b.totalUkeireCount - a.totalUkeireCount;
+          if (b.ukeireTiles.length !== a.ukeireTiles.length) return b.ukeireTiles.length - a.ukeireTiles.length;
           return b.potentialInfo.estimatedHan - a.potentialInfo.estimatedHan;
         });
 
