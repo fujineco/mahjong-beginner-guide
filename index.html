@@ -209,3 +209,904 @@
   </div>
 
   <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-950 text-amber-300 border-2 border-amber-400 px-4 py-2.5 rounded-full text-sm font-black shadow-2xl"></div>
+  <script>
+    (function () {
+      'use strict';
+
+      var KANJI = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+      var JIHAI = ['東', '南', '西', '北', '白', '發', '中'];
+      var YOMI_NUM = ['イー', 'リャン', 'サン', 'スー', 'ウー', 'ロー', 'チー', 'パー', 'キュー'];
+      var YOMI_JIHAI = ['トン', 'ナン', 'シャー', 'ペー', 'ハク', 'ハツ', 'チュン'];
+      var YAOCHU = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+
+      var state = {
+        isOya: false,
+        bakaze: 27,
+        jikaze: 28,
+        doraIndicator: null,
+        riichi: false,
+        melds: [],
+        hand: [],
+        history: []
+      };
+
+      var activeMeldType = 'pon';
+      var toastTimer = null;
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.add('opacity-0'); }, 1800);
+      }
+
+      function getMeldSlotsCount() {
+        var sum = 0;
+        for (var i = 0; i < state.melds.length; i++) {
+          sum += (state.melds[i].type === 'kan') ? 4 : 3;
+        }
+        return sum;
+      }
+
+      function getTotalTilesCount() {
+        return state.hand.length + getMeldSlotsCount();
+      }
+
+      function getTileInfo(id) {
+        if (id < 9) return { id: id, suit: 'm', num: id + 1, fullName: KANJI[id] + '萬（' + YOMI_NUM[id] + 'マン）' };
+        if (id < 18) { var p = id - 9; return { id: id, suit: 'p', num: p + 1, fullName: KANJI[p] + '筒（' + YOMI_NUM[p] + 'ピン）' }; }
+        if (id < 27) { var s = id - 18; return { id: id, suit: 's', num: s + 1, fullName: KANJI[s] + '索（' + YOMI_NUM[s] + 'ソー）' }; }
+        var z = id - 27;
+        return { id: id, suit: 'z', num: z + 1, fullName: JIHAI[z] + '（' + YOMI_JIHAI[z] + '）' };
+      }
+
+      function manArt(num) {
+        return '<text x="30" y="38" text-anchor="middle" font-weight="900" font-size="31" fill="#0f172a">' + KANJI[num - 1] + '</text>' +
+          '<text x="30" y="73" text-anchor="middle" font-weight="900" font-size="31" fill="#dc2626">萬</text>';
+      }
+
+      function pip(cx, cy, r, col) {
+        var out = col === 'red' ? '#991b1b' : (col === 'green' ? '#14532d' : '#1e3a8a');
+        var mid = col === 'red' ? '#ef4444' : (col === 'green' ? '#16a34a' : '#2563eb');
+        return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + out + '"/>' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.74).toFixed(1) + '" fill="#ffffff"/>' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.56).toFixed(1) + '" fill="' + mid + '"/>' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.2).toFixed(1) + '" fill="#ffffff"/>';
+      }
+
+      function pinArt(num) {
+        if (num === 1) {
+          return '<circle cx="30" cy="42" r="21" fill="#1e3a8a"/><circle cx="30" cy="42" r="16.5" fill="#ffffff"/>' +
+            '<circle cx="30" cy="42" r="13.5" fill="#dc2626"/><circle cx="30" cy="42" r="8" fill="#ffffff"/>' +
+            '<circle cx="30" cy="42" r="5" fill="#15803d"/><circle cx="30" cy="42" r="2" fill="#ffffff"/>';
+        }
+        if (num === 2) return pip(30, 24, 13.5, 'green') + pip(30, 60, 13.5, 'blue');
+        if (num === 3) return pip(16, 19, 10.5, 'blue') + pip(30, 42, 10.5, 'red') + pip(44, 65, 10.5, 'green');
+        if (num === 4) return pip(18, 24, 11, 'blue') + pip(42, 24, 11, 'green') + pip(18, 60, 11, 'green') + pip(42, 60, 11, 'blue');
+        if (num === 5) return pip(16, 20, 9.8, 'blue') + pip(44, 20, 9.8, 'green') + pip(30, 42, 10, 'red') + pip(16, 64, 9.8, 'green') + pip(44, 64, 9.8, 'blue');
+        if (num === 6) return pip(18, 18, 9.5, 'green') + pip(42, 18, 9.5, 'green') + pip(18, 43, 9.5, 'red') + pip(42, 43, 9.5, 'red') + pip(18, 67, 9.5, 'red') + pip(42, 67, 9.5, 'red');
+        if (num === 7) return pip(15, 16, 8, 'green') + pip(30, 23, 8, 'green') + pip(45, 30, 8, 'green') + pip(19, 48, 8.8, 'red') + pip(41, 48, 8.8, 'red') + pip(19, 68, 8.8, 'red') + pip(41, 68, 8.8, 'red');
+        if (num === 8) {
+          var s8 = '', y8 = [15, 33, 51, 69];
+          for (var i = 0; i < 4; i++) s8 += pip(19, y8[i], 8, 'blue') + pip(41, y8[i], 8, 'blue');
+          return s8;
+        }
+        var s9 = '', r9 = [{ y: 17, c: 'red' }, { y: 42, c: 'blue' }, { y: 67, c: 'green' }], x9 = [15, 30, 45];
+        for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) s9 += pip(x9[b], r9[a].y, 7.3, r9[a].c);
+        return s9;
+      }
+
+      function stick(x, y, w, h, col) {
+        var fill = col === 'red' ? '#dc2626' : '#15803d', mid = (y + h / 2).toFixed(1);
+        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3.5" fill="' + fill + '"/>' +
+          '<line x1="' + (x + 1.5).toFixed(1) + '" y1="' + mid + '" x2="' + (x + w - 1.5).toFixed(1) + '" y2="' + mid + '" stroke="#ffffff" stroke-width="1.3"/>';
+      }
+
+      function souArt(num) {
+        if (num === 1) {
+          return '<path d="M30 48 C13 43, 10 22, 18 13 C22 22, 25 32, 30 44 Z" fill="#16a34a"/>' +
+            '<path d="M30 48 C47 43, 50 22, 42 13 C38 22, 35 32, 30 44 Z" fill="#16a34a"/>' +
+            '<path d="M30 47 C22 33, 23 15, 30 8 C37 15, 38 33, 30 47 Z" fill="#15803d"/>' +
+            '<circle cx="19" cy="20" r="2.5" fill="#dc2626"/><circle cx="41" cy="20" r="2.5" fill="#dc2626"/><circle cx="30" cy="14" r="3" fill="#dc2626"/>' +
+            '<ellipse cx="30" cy="52" rx="9" ry="11.5" fill="#16a34a"/><path d="M24 47 C27 43, 33 43, 36 47 C34.5 55, 25.5 55, 24 47 Z" fill="#dc2626"/>' +
+            '<circle cx="30" cy="29" r="5" fill="#15803d"/><circle cx="28.3" cy="28.5" r="1.2" fill="#fff"/><polygon points="34,27.8 41,29.5 34,31.2" fill="#f59e0b"/>' +
+            '<path d="M25 62 L21 75 L30 70 L39 75 L35 62 Z" fill="#15803d"/>';
+        }
+        if (num === 2) return stick(25.5, 11, 9, 27, 'green') + stick(25.5, 45, 9, 27, 'green');
+        if (num === 3) return stick(25.5, 11, 9, 27, 'green') + stick(14, 45, 9, 27, 'green') + stick(37, 45, 9, 27, 'green');
+        if (num === 4) return stick(14, 11, 9, 27, 'green') + stick(37, 11, 9, 27, 'green') + stick(14, 45, 9, 27, 'green') + stick(37, 45, 9, 27, 'green');
+        if (num === 5) return stick(11, 11, 8, 27, 'green') + stick(41, 11, 8, 27, 'green') + stick(26, 28, 8, 27, 'red') + stick(11, 45, 8, 27, 'green') + stick(41, 45, 8, 27, 'green');
+        if (num === 6) {
+          var s6 = '', x6 = [12, 26, 40];
+          for (var i = 0; i < 3; i++) s6 += stick(x6[i], 11, 8, 27, 'green') + stick(x6[i], 45, 8, 27, 'green');
+          return s6;
+        }
+        if (num === 7) {
+          var s7 = stick(26.2, 8, 7.6, 20, 'red'), x7 = [12, 26.2, 40.4];
+          for (var j = 0; j < 3; j++) s7 += stick(x7[j], 32, 7.6, 20.5, 'green') + stick(x7[j], 55.5, 7.6, 20.5, 'green');
+          return s7;
+        }
+        if (num === 8) {
+          return stick(11, 10, 7.2, 27, 'green') + stick(41.8, 10, 7.2, 27, 'green') +
+            '<g transform="rotate(28 23 24)">' + stick(19.5, 11, 7, 25, 'green') + '</g>' +
+            '<g transform="rotate(-28 37 24)">' + stick(33.5, 11, 7, 25, 'green') + '</g>' +
+            stick(11, 47, 7.2, 27, 'green') + stick(41.8, 47, 7.2, 27, 'green') +
+            '<g transform="rotate(-28 23 60)">' + stick(19.5, 48, 7, 25, 'green') + '</g>' +
+            '<g transform="rotate(28 37 60)">' + stick(33.5, 48, 7, 25, 'green') + '</g>';
+        }
+        var s9 = '', c9 = [{ x: 11.5, c: 'green' }, { x: 26.2, c: 'red' }, { x: 40.9, c: 'green' }], y9 = [9, 32.5, 56];
+        for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) s9 += stick(c9[a].x, y9[b], 7.6, 20.5, c9[a].c);
+        return s9;
+      }
+
+      function jihaiArt(id) {
+        if (id === 31) return '<rect x="10" y="11" width="40" height="62" rx="4" fill="none" stroke="#93c5fd" stroke-width="1.6"/>';
+        var ch = JIHAI[id - 27], col = id === 32 ? '#15803d' : (id === 33 ? '#dc2626' : '#0f172a');
+        return '<text x="30" y="57" text-anchor="middle" font-weight="900" font-size="40" fill="' + col + '">' + ch + '</text>';
+      }
+
+      function renderTileHTML(id, sizeClass, extraClass) {
+        var info = getTileInfo(id), art = '';
+        if (info.suit === 'm') art = manArt(info.num);
+        else if (info.suit === 'p') art = pinArt(info.num);
+        else if (info.suit === 's') art = souArt(info.num);
+        else art = jihaiArt(id);
+        return '<span class="mj-tile ' + (sizeClass || 'tile-mini') + ' ' + (extraClass || '') + '"><svg viewBox="0 0 60 84" xmlns="http://www.w3.org/2000/svg">' + art + '</svg></span>';
+      }
+
+      function getActualDoraId(ind) {
+        if (ind === null || ind === undefined) return null;
+        if (ind < 9) return ind === 8 ? 0 : ind + 1;
+        if (ind < 18) return ind === 17 ? 9 : ind + 1;
+        if (ind < 27) return ind === 26 ? 18 : ind + 1;
+        if (ind <= 30) return ind === 30 ? 27 : ind + 1;
+        return ind === 33 ? 31 : ind + 1;
+      }
+
+      function isYaochu(id) { return id >= 27 || id % 9 === 0 || id % 9 === 8; }
+      function getYakuhaiHan(id) {
+        var h = 0;
+        if (id === state.bakaze) h++;
+        if (id === state.jikaze) h++;
+        if (id >= 31 && id <= 33) h++;
+        return h;
+      }
+
+      function getYakuhaiNames(id) {
+        var list = [];
+        if (id === state.bakaze) list.push('場風 ' + JIHAI[id - 27]);
+        if (id === state.jikaze) list.push('自風 ' + JIHAI[id - 27]);
+        if (id === 31) list.push('役牌 白');
+        if (id === 32) list.push('役牌 發');
+        if (id === 33) list.push('役牌 中');
+        return list;
+      }
+
+      function toCounts34(arr) {
+        var c = [];
+        for (var i = 0; i < 34; i++) c.push(0);
+        for (var j = 0; j < arr.length; j++) c[arr[j]]++;
+        return c;
+      }
+
+      function getAllUsedCounts34() {
+        var c = toCounts34(state.hand);
+        for (var m = 0; m < state.melds.length; m++) {
+          for (var t = 0; t < state.melds[m].tiles.length; t++) c[state.melds[m].tiles[t]]++;
+        }
+        if (state.doraIndicator !== null) c[state.doraIndicator]++;
+        return c;
+      }
+
+      function calcChiitoiShanten(counts) {
+        var pairs = 0, kinds = 0;
+        for (var i = 0; i < 34; i++) { if (counts[i] > 0) kinds++; if (counts[i] >= 2) pairs++; }
+        var sh = 6 - pairs;
+        if (kinds < 7) sh += (7 - kinds);
+        return sh;
+      }
+
+      function calcKokushiShanten(counts) {
+        var uniq = 0, hasPair = false;
+        for (var i = 0; i < YAOCHU.length; i++) {
+          var id = YAOCHU[i];
+          if (counts[id] > 0) { uniq++; if (counts[id] >= 2) hasPair = true; }
+        }
+        return 13 - uniq - (hasPair ? 1 : 0);
+      }
+
+      function calcStandardShantenWithMelds(counts, meldCount) {
+        var c = counts.slice(), best = 8, reqMentsu = Math.max(0, 4 - meldCount);
+        function dfs(idx, mentsu, taatsu, hasHead) {
+          var maxT = reqMentsu - mentsu;
+          var effT = taatsu < maxT ? taatsu : maxT;
+          var cur = reqMentsu * 2 - mentsu * 2 - effT - (hasHead ? 1 : 0);
+          if (cur < best) best = cur;
+          if (best <= -1) return;
+          while (idx < 34 && c[idx] === 0) idx++;
+          if (idx >= 34) return;
+          if (c[idx] >= 3) { c[idx] -= 3; dfs(idx, mentsu + 1, taatsu, hasHead); c[idx] += 3; }
+          var mod = idx % 9;
+          if (idx < 27 && mod <= 6 && c[idx + 1] > 0 && c[idx + 2] > 0) { c[idx]--; c[idx + 1]--; c[idx + 2]--; dfs(idx, mentsu + 1, taatsu, hasHead); c[idx]++; c[idx + 1]++; c[idx + 2]++; }
+          if (c[idx] >= 2 && mentsu + taatsu < reqMentsu) { c[idx] -= 2; dfs(idx, mentsu, taatsu + 1, hasHead); c[idx] += 2; }
+          if (idx < 27 && mod <= 7 && c[idx + 1] > 0 && mentsu + taatsu < reqMentsu) { c[idx]--; c[idx + 1]--; dfs(idx, mentsu, taatsu + 1, hasHead); c[idx]++; c[idx + 1]++; }
+          if (idx < 27 && mod <= 6 && c[idx + 2] > 0 && mentsu + taatsu < reqMentsu) { c[idx]--; c[idx + 2]--; dfs(idx, mentsu, taatsu + 1, hasHead); c[idx]++; c[idx + 2]++; }
+          var save = c[idx]; c[idx] = 0; dfs(idx + 1, mentsu, taatsu, hasHead); c[idx] = save;
+        }
+        for (var i = 0; i < 34; i++) { if (c[i] >= 2) { c[i] -= 2; dfs(0, 0, 0, true); c[i] += 2; } }
+        dfs(0, 0, 0, false);
+        return best;
+      }
+
+      function getOverallShanten(counts, handLen) {
+        var meldCount = state.melds.length;
+        var std = calcStandardShantenWithMelds(counts, meldCount);
+        if (meldCount === 0 && (handLen + getMeldSlotsCount()) >= 13) {
+          return Math.min(std, calcChiitoiShanten(counts), calcKokushiShanten(counts));
+        }
+        return std;
+      }
+
+      function formatShanten(s) {
+        if (s === -1) return 'アガリ形！';
+        if (s === 0) return 'テンパイ！';
+        if (s === 1) return 'イーシャンテン';
+        if (s === 2) return 'リャンシャンテン';
+        return s + 'シャンテン';
+      }
+
+      function round100(n) { return Math.ceil(n / 100) * 100; }
+
+      function calcScoreObj(han, fu, isOya, isTsumo) {
+        if (han <= 0) return null;
+        var base = 0, label = '';
+        if (han >= 13) { base = 8000; label = '役満'; }
+        else if (han >= 11) { base = 6000; label = '三倍満'; }
+        else if (han >= 8) { base = 4000; label = '倍満'; }
+        else if (han >= 6) { base = 3000; label = '跳満'; }
+        else if (han >= 5 || (han === 4 && fu >= 30) || (han === 3 && fu >= 60)) { base = 2000; label = '満貫'; }
+        else { base = fu * Math.pow(2, han + 2); if (base > 2000) { base = 2000; label = '満貫'; } }
+
+        if (isOya) {
+          if (isTsumo) {
+            var all = round100(base * 2);
+            return { total: all * 3, text: '全員' + all.toLocaleString() + '点ずつ', label: label };
+          }
+          var oRon = round100(base * 6);
+          return { total: oRon, text: oRon.toLocaleString() + '点', label: label };
+        }
+        if (isTsumo) {
+          var kPay = round100(base), oPay = round100(base * 2);
+          return { total: kPay * 2 + oPay, text: '子' + kPay.toLocaleString() + '・親' + oPay.toLocaleString() + '点', label: label };
+        }
+        var kRon = round100(base * 4);
+        return { total: kRon, text: kRon.toLocaleString() + '点', label: label };
+      }
+
+      function calcScoreText(han, fu, isOya) {
+        var r = calcScoreObj(han, fu, isOya, false);
+        var t = calcScoreObj(han, fu, isOya, true);
+        if (!r || !t) return '';
+        return 'ロン ' + r.text + '（ツモ：' + t.text + '）';
+      }
+
+      function decomposeHandOnly(counts, reqMentsu) {
+        var results = [], c = counts.slice();
+        function findMentsu(idx, mentsuList, headId) {
+          if (mentsuList.length === reqMentsu) { results.push({ head: headId, mentsu: mentsuList.slice() }); return; }
+          while (idx < 34 && c[idx] === 0) idx++;
+          if (idx >= 34) return;
+          if (c[idx] >= 3) {
+            c[idx] -= 3; mentsuList.push({ type: 'koutsu', id: idx, open: false });
+            findMentsu(idx, mentsuList, headId);
+            mentsuList.pop(); c[idx] += 3;
+          }
+          var mod = idx % 9;
+          if (idx < 27 && mod <= 6 && c[idx + 1] > 0 && c[idx + 2] > 0) {
+            c[idx]--; c[idx + 1]--; c[idx + 2]--; mentsuList.push({ type: 'shuntsu', id: idx, open: false });
+            findMentsu(idx, mentsuList, headId);
+            mentsuList.pop(); c[idx]++; c[idx + 1]++; c[idx + 2]++;
+          }
+        }
+        for (var i = 0; i < 34; i++) {
+          if (c[i] >= 2) { c[i] -= 2; findMentsu(0, [], i); c[i] += 2; }
+        }
+        return results;
+      }
+
+      function evaluateAgariHand(handTiles) {
+        var isMenzen = state.melds.length === 0;
+        var counts = toCounts34(handTiles);
+        var allTiles = handTiles.slice();
+        for (var m = 0; m < state.melds.length; m++) {
+          for (var mt = 0; mt < state.melds[m].tiles.length; mt++) allTiles.push(state.melds[m].tiles[mt]);
+        }
+        var doraId = getActualDoraId(state.doraIndicator), doraCount = 0;
+        for (var i = 0; i < allTiles.length; i++) { if (doraId !== null && allTiles[i] === doraId) doraCount++; }
+        var candidates = [];
+
+        if (isMenzen && calcKokushiShanten(counts) === -1) {
+          candidates.push({
+            yakuList: [{ name: '国士無双', han: 13 }],
+            han: 13, fu: 30,
+            ron: calcScoreObj(13, 30, state.isOya, false),
+            tsumo: calcScoreObj(13, 30, state.isOya, true)
+          });
+        }
+
+        if (isMenzen && calcChiitoiShanten(counts) === -1) {
+          var cYaku = [], cHan = 0;
+          if (state.riichi) { cYaku.push({ name: '立直（リーチ）', han: 1 }); cHan += 1; }
+          cYaku.push({ name: '七対子', han: 2 }); cHan += 2;
+          var allTan = true, suitMap = {}, hasZ = false;
+          for (var j = 0; j < allTiles.length; j++) {
+            var tid = allTiles[j];
+            if (isYaochu(tid)) allTan = false;
+            if (tid >= 27) hasZ = true; else suitMap[Math.floor(tid / 9)] = true;
+          }
+          if (allTan) { cYaku.push({ name: '断么九（タンヤオ）', han: 1 }); cHan += 1; }
+          var sKeys = Object.keys(suitMap);
+          if (sKeys.length === 1 && hasZ) { cYaku.push({ name: '混一色（ホンイツ）', han: 3 }); cHan += 3; }
+          else if (sKeys.length === 1 && !hasZ) { cYaku.push({ name: '清一色（チンイツ）', han: 6 }); cHan += 6; }
+          if (doraCount > 0) { cYaku.push({ name: 'ドラ' + doraCount, han: doraCount }); cHan += doraCount; }
+          candidates.push({
+            yakuList: cYaku, han: cHan, fu: 25,
+            ron: calcScoreObj(cHan, 25, state.isOya, false),
+            tsumo: calcScoreObj(cHan, 25, state.isOya, true)
+          });
+        }
+
+        var reqMentsu = Math.max(0, 4 - state.melds.length);
+        var decomps = decomposeHandOnly(counts, reqMentsu);
+        for (var d = 0; d < decomps.length; d++) {
+          var dec = decomps[d], head = dec.head;
+          var allMentsu = dec.mentsu.slice();
+          for (var om = 0; om < state.melds.length; om++) {
+            var mo = state.melds[om];
+            if (mo.type === 'chi') allMentsu.push({ type: 'shuntsu', id: Math.min.apply(null, mo.tiles), open: true });
+            else allMentsu.push({ type: 'koutsu', id: mo.tiles[0], open: true });
+          }
+
+          var yakuList = [], han = 0, shuntsu = [], koutsu = [], closedKoutsu = 0;
+          if (isMenzen && state.riichi) { yakuList.push({ name: '立直（リーチ）', han: 1 }); han += 1; }
+
+          for (var m2 = 0; m2 < allMentsu.length; m2++) {
+            if (allMentsu[m2].type === 'shuntsu') shuntsu.push(allMentsu[m2]);
+            else {
+              koutsu.push(allMentsu[m2]);
+              if (!allMentsu[m2].open) closedKoutsu++;
+            }
+          }
+
+          var tanOk = true, suitSet = {}, hasJihai = false;
+          for (var t = 0; t < allTiles.length; t++) {
+            var id = allTiles[t];
+            if (isYaochu(id)) tanOk = false;
+            if (id >= 27) hasJihai = true; else suitSet[Math.floor(id / 9)] = true;
+          }
+          if (tanOk) { yakuList.push({ name: '断么九（タンヤオ）', han: 1 }); han += 1; }
+
+          var isPinfu = isMenzen && (shuntsu.length === 4) && (getYakuhaiHan(head) === 0);
+          if (isPinfu) { yakuList.push({ name: '平和（ピンフ）', han: 1 }); han += 1; }
+
+          if (isMenzen) {
+            var sCounts = {};
+            for (var s = 0; s < shuntsu.length; s++) sCounts[shuntsu[s].id] = (sCounts[shuntsu[s].id] || 0) + 1;
+            var iipei = 0;
+            for (var key in sCounts) if (sCounts[key] >= 2) iipei += Math.floor(sCounts[key] / 2);
+            if (iipei === 2) { yakuList.push({ name: '二盃口', han: 3 }); han += 3; }
+            else if (iipei === 1) { yakuList.push({ name: '一盃口（イーペーコー）', han: 1 }); han += 1; }
+          }
+
+          for (var k = 0; k < koutsu.length; k++) {
+            var kid = koutsu[k].id;
+            if (getYakuhaiHan(kid) > 0) {
+              var yNames = getYakuhaiNames(kid);
+              for (var yn = 0; yn < yNames.length; yn++) { yakuList.push({ name: yNames[yn], han: 1 }); han += 1; }
+            }
+          }
+
+          if (shuntsu.length >= 3) {
+            for (var n = 0; n <= 6; n++) {
+              var hm = false, hp = false, hs = false;
+              for (var x = 0; x < shuntsu.length; x++) {
+                if (shuntsu[x].id === n) hm = true;
+                if (shuntsu[x].id === 9 + n) hp = true;
+                if (shuntsu[x].id === 18 + n) hs = true;
+              }
+              if (hm && hp && hs) {
+                var sanHan = isMenzen ? 2 : 1;
+                yakuList.push({ name: '三色同順（' + (n + 1) + (n + 2) + (n + 3) + '）', han: sanHan });
+                han += sanHan;
+                break;
+              }
+            }
+            for (var su = 0; su < 3; su++) {
+              var b = su * 9, h1 = false, h4 = false, h7 = false;
+              for (var y = 0; y < shuntsu.length; y++) {
+                if (shuntsu[y].id === b) h1 = true;
+                if (shuntsu[y].id === b + 3) h4 = true;
+                if (shuntsu[y].id === b + 6) h7 = true;
+              }
+              if (h1 && h4 && h7) {
+                var ittHan = isMenzen ? 2 : 1;
+                yakuList.push({ name: '一気通貫（イッツー）', han: ittHan });
+                han += ittHan;
+                break;
+              }
+            }
+          }
+
+          if (koutsu.length === 4) {
+            yakuList.push({ name: '対々和（トイトイ）', han: 2 }); han += 2;
+            if (closedKoutsu >= 3) { yakuList.push({ name: '三暗刻', han: 2 }); han += 2; }
+          } else if (closedKoutsu === 3) {
+            yakuList.push({ name: '三暗刻', han: 2 }); han += 2;
+          }
+
+          var sKeys2 = Object.keys(suitSet);
+          if (sKeys2.length === 1 && hasJihai) {
+            var honHan = isMenzen ? 3 : 2;
+            yakuList.push({ name: '混一色（ホンイツ）', han: honHan }); han += honHan;
+          } else if (sKeys2.length === 1 && !hasJihai) {
+            var chinHan = isMenzen ? 6 : 5;
+            yakuList.push({ name: '清一色（チンイツ）', han: chinHan }); han += chinHan;
+          }
+
+          if (han > 0 && doraCount > 0) { yakuList.push({ name: 'ドラ' + doraCount, han: doraCount }); han += doraCount; }
+
+          var ronFu = 30, tsumoFu = isPinfu ? 20 : 30;
+          if (!isPinfu) {
+            var baseFu = 20 + (getYakuhaiHan(head) > 0 ? 2 : 0);
+            for (var fk = 0; fk < koutsu.length; fk++) {
+              var add = isYaochu(koutsu[fk].id) ? 8 : 4;
+              if (koutsu[fk].open) add = Math.floor(add / 2);
+              baseFu += add;
+            }
+            ronFu = Math.max(30, Math.ceil((baseFu + 10) / 10) * 10);
+            tsumoFu = Math.max(30, Math.ceil((baseFu + 2) / 10) * 10);
+          }
+
+          var effHan = han > 0 ? han : 1;
+          candidates.push({
+            yakuList: han > 0 ? yakuList : [{ name: '役なし（立直・役牌などが必要）', han: 1 }],
+            han: effHan,
+            fu: ronFu,
+            ron: calcScoreObj(effHan, ronFu, state.isOya, false),
+            tsumo: calcScoreObj(effHan, tsumoFu, state.isOya, true)
+          });
+        }
+
+        candidates.sort(function (a, b) {
+          var pa = a.ron ? a.ron.total : 0, pb = b.ron ? b.ron.total : 0;
+          if (pb !== pa) return pb - pa;
+          return b.han - a.han;
+        });
+        return candidates[0] || null;
+      }
+
+      /* 13枚時の狙える役分析（3枚揃っている三色同順を最優先で判定） */
+      function analyzePotential(remHandTiles, remHandCounts) {
+        var isMenzen = state.melds.length === 0;
+        var tags = [], han = 0;
+        if (isMenzen && state.riichi) { tags.push('立直（リーチ）'); han += 1; }
+
+        var allTiles = remHandTiles.slice();
+        for (var m = 0; m < state.melds.length; m++) {
+          for (var mt = 0; mt < state.melds[m].tiles.length; mt++) allTiles.push(state.melds[m].tiles[mt]);
+        }
+        var allCounts = toCounts34(allTiles);
+
+        var doraId = getActualDoraId(state.doraIndicator), doraCount = 0;
+        for (var i = 0; i < allTiles.length; i++) { if (doraId !== null && allTiles[i] === doraId) doraCount++; }
+
+        var yaoCount = 0;
+        for (var y = 0; y < 34; y++) { if (isYaochu(y)) yaoCount += allCounts[y]; }
+        if (yaoCount === 0) { tags.push('タンヤオ'); han += 1; }
+        else if (yaoCount === 1) { tags.push('タンヤオ移行可'); }
+
+        var yhList = [];
+        for (var z = 27; z <= 33; z++) {
+          if (allCounts[z] >= 2 && getYakuhaiHan(z) > 0) { yhList.push(JIHAI[z - 27]); han += getYakuhaiHan(z); }
+        }
+        if (yhList.length > 0) tags.push('役牌(' + yhList.join('・') + ')');
+
+        /* 三色同順：まず3枚完成している組み合わせを優先、なければ合計枚数が多いものを採用 */
+        var bestSanshokuN = -1, bestSanshokuScore = 0;
+        for (var n = 0; n <= 6; n++) {
+          var totalHit = 0, completeSuits = 0, activeSuits = 0;
+          for (var su = 0; su < 3; su++) {
+            var b = su * 9 + n;
+            var hit = (allCounts[b] > 0 ? 1 : 0) + (allCounts[b + 1] > 0 ? 1 : 0) + (allCounts[b + 2] > 0 ? 1 : 0);
+            totalHit += hit;
+            if (hit === 3) completeSuits++;
+            if (hit >= 2) activeSuits++;
+          }
+          if (activeSuits === 3 && totalHit >= 7) {
+            var score = completeSuits * 100 + totalHit * 10;
+            if (score > bestSanshokuScore) {
+              bestSanshokuScore = score;
+              bestSanshokuN = n;
+            }
+          }
+        }
+        if (bestSanshokuN !== -1) {
+          tags.push('三色同順(' + (bestSanshokuN + 1) + (bestSanshokuN + 2) + (bestSanshokuN + 3) + ')');
+          han += isMenzen ? 2 : 1;
+        }
+
+        for (var su2 = 0; su2 < 3; su2++) {
+          var dist = 0;
+          for (var n2 = 0; n2 < 9; n2++) if (allCounts[su2 * 9 + n2] > 0) dist++;
+          if (dist >= 7) { tags.push('一気通貫'); han += isMenzen ? 2 : 1; break; }
+        }
+
+        var suitC = [0, 0, 0], jihaiC = 0;
+        for (var s = 0; s < 27; s++) suitC[Math.floor(s / 9)] += allCounts[s];
+        for (var j = 27; j < 34; j++) jihaiC += allCounts[j];
+        var maxS = Math.max(suitC[0], suitC[1], suitC[2]), maxIdx = suitC.indexOf(maxS), suitNames = ['萬子', '筒子', '索子'];
+        if (maxS + jihaiC >= 11 && maxS >= 7) {
+          if (jihaiC === 0 && maxS >= 11) { tags.push('清一色'); han += isMenzen ? 6 : 5; }
+          else { tags.push('混一色(' + suitNames[maxIdx] + ')'); han += isMenzen ? 3 : 2; }
+        }
+
+        var pairs = 0, koutsuNum = 0;
+        for (var p = 0; p < 34; p++) { if (remHandCounts[p] >= 2) pairs++; if (remHandCounts[p] >= 3) koutsuNum++; }
+        if (isMenzen && pairs >= 4) { tags.push('七対子(' + pairs + '対子)'); if (pairs >= 5) han = Math.max(han, 2); }
+        if (koutsuNum >= 2 && pairs >= 4) { tags.push('対々和・三暗刻'); han += 2; }
+
+        if (isMenzen && koutsuNum === 0 && pairs <= 2) {
+          var headYakuhai = false;
+          for (var hz = 27; hz <= 33; hz++) if (remHandCounts[hz] >= 2 && getYakuhaiHan(hz) > 0) headYakuhai = true;
+          if (!headYakuhai) { tags.push('平和（ピンフ）'); han += 1; }
+        }
+
+        if (doraCount > 0) { tags.push('ドラ' + doraCount); han += doraCount; }
+
+        if (tags.length === 0) tags.push(isMenzen ? '立直（リーチ）狙い' : '役牌・タンヤオ狙い');
+        var estHan = Math.max(1, han);
+        return { tags: tags, han: estHan, scoreText: calcScoreText(estHan, 30, state.isOya) };
+      }
+
+      function analyzeNanikiru(handTiles) {
+        if (handTiles.length === 0 || handTiles.length % 3 !== 2) return [];
+        var visible = getAllUsedCounts34();
+        var seen = {}, uniqueIds = [];
+        for (var i = 0; i < handTiles.length; i++) { if (!seen[handTiles[i]]) { seen[handTiles[i]] = true; uniqueIds.push(handTiles[i]); } }
+        var list = [];
+        for (var u = 0; u < uniqueIds.length; u++) {
+          var dis = uniqueIds[u], remIdx = handTiles.indexOf(dis), remHand = [];
+          for (var r = 0; r < handTiles.length; r++) { if (r !== remIdx) remHand.push(handTiles[r]); }
+          var cRem = toCounts34(remHand), shAfter = getOverallShanten(cRem, remHand.length);
+          var ukeire = [], ukeTotal = 0;
+          for (var draw = 0; draw < 34; draw++) {
+            var left = Math.max(0, 4 - visible[draw]);
+            if (left === 0) continue;
+            cRem[draw]++; var nextSh = getOverallShanten(cRem, remHand.length + 1); cRem[draw]--;
+            if (nextSh < shAfter) { ukeire.push({ id: draw, count: left }); ukeTotal += left; }
+          }
+          list.push({ discardId: dis, shanten: shAfter, ukeire: ukeire, ukeTotal: ukeTotal, potential: analyzePotential(remHand, cRem) });
+        }
+        list.sort(function (a, b) {
+          if (a.shanten !== b.shanten) return a.shanten - b.shanten;
+          if (b.ukeTotal !== a.ukeTotal) return b.ukeTotal - a.ukeTotal;
+          return b.potential.han - a.potential.han;
+        });
+        return list;
+      }
+
+      function renderSettings() {
+        document.getElementById('btnKo').className = !state.isOya ? 'py-2 rounded-lg font-black text-sm bg-amber-400 text-slate-950' : 'py-2 rounded-lg font-black text-sm text-white hover:bg-emerald-800';
+        document.getElementById('btnOya').className = state.isOya ? 'py-2 rounded-lg font-black text-sm bg-amber-400 text-slate-950' : 'py-2 rounded-lg font-black text-sm text-white hover:bg-emerald-800';
+        document.getElementById('bakaze27').className = state.bakaze === 27 ? 'py-2 rounded-lg font-black text-sm bg-emerald-500 text-slate-950' : 'py-2 rounded-lg font-black text-sm text-white hover:bg-emerald-800';
+        document.getElementById('bakaze28').className = state.bakaze === 28 ? 'py-2 rounded-lg font-black text-sm bg-emerald-500 text-slate-950' : 'py-2 rounded-lg font-black text-sm text-white hover:bg-emerald-800';
+        var zIds = [27, 28, 29, 30];
+        for (var i = 0; i < zIds.length; i++) {
+          var z = zIds[i];
+          document.getElementById('jikaze' + z).className = state.jikaze === z ? 'py-1.5 rounded-lg font-black text-xs sm:text-sm bg-emerald-500 text-slate-950' : 'py-1.5 rounded-lg font-black text-xs sm:text-sm text-white hover:bg-emerald-800';
+        }
+
+        var doraDisp = document.getElementById('doraIndDisplay'), actBadge = document.getElementById('actualDoraBadge'), actTile = document.getElementById('actualDoraTile');
+        if (state.doraIndicator !== null) {
+          doraDisp.innerHTML = renderTileHTML(state.doraIndicator, 'tile-mini');
+          actTile.innerHTML = renderTileHTML(getActualDoraId(state.doraIndicator), 'tile-mini');
+          actBadge.classList.remove('hidden'); actBadge.classList.add('flex');
+        } else {
+          doraDisp.innerHTML = '<span class="text-sm font-black text-amber-700">なし</span>';
+          actBadge.classList.add('hidden'); actBadge.classList.remove('flex');
+        }
+
+        var riichiBtn = document.getElementById('btnRiichi');
+        if (state.melds.length > 0) {
+          state.riichi = false;
+          riichiBtn.disabled = true;
+          riichiBtn.textContent = '立直（リーチ）：鳴き中は不可';
+          riichiBtn.className = 'px-3 py-2 rounded-xl font-black text-xs border-2 border-slate-600 bg-slate-800/60 text-slate-400 cursor-not-allowed';
+        } else {
+          riichiBtn.disabled = false;
+          if (state.riichi) {
+            riichiBtn.textContent = '立直（リーチ）：ON（＋1翻）';
+            riichiBtn.className = 'px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm border-2 border-amber-300 bg-amber-400 text-slate-950 shadow';
+          } else {
+            riichiBtn.textContent = '立直（リーチ）：OFF';
+            riichiBtn.className = 'px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm border-2 border-emerald-500/50 bg-emerald-950 text-emerald-100 hover:bg-emerald-900';
+          }
+        }
+
+        var meldsEl = document.getElementById('meldsList');
+        if (state.melds.length === 0) {
+          meldsEl.innerHTML = '<span class="text-xs text-emerald-300/80 font-bold">鳴きなし（門前）</span>';
+        } else {
+          var mHtml = '';
+          for (var m = 0; m < state.melds.length; m++) {
+            var md = state.melds[m];
+            var label = md.type === 'pon' ? 'ポン' : (md.type === 'chi' ? 'チー' : 'カン');
+            var tilesHtml = '';
+            for (var t = 0; t < md.tiles.length; t++) tilesHtml += renderTileHTML(md.tiles[t], 'tile-mini');
+            mHtml += '<div class="inline-flex items-center gap-1.5 bg-emerald-950/90 border border-emerald-500/50 rounded-xl px-2 py-1">' +
+              '<span class="text-xs font-black text-amber-300">' + label + '</span>' +
+              '<div class="flex items-center gap-0.5">' + tilesHtml + '</div>' +
+              '<button type="button" data-remove-meld="' + m + '" class="ml-1 px-1.5 py-0.5 rounded bg-rose-600/80 hover:bg-rose-500 text-white text-[11px] font-black">×</button></div>';
+          }
+          meldsEl.innerHTML = mHtml;
+        }
+      }
+
+      function renderHand() {
+        var container = document.getElementById('handContainer'), badge = document.getElementById('handCountBadge'), shBadge = document.getElementById('currentShantenBadge');
+        var sorted = state.hand.slice().sort(function (a, b) { return a - b; });
+        var total = getTotalTilesCount();
+        badge.textContent = total + ' / 14枚';
+        shBadge.textContent = total >= 13 ? '【' + formatShanten(getOverallShanten(toCounts34(sorted), sorted.length)) + '】' : '';
+        if (sorted.length === 0) {
+          container.innerHTML = '<span class="text-sm font-bold text-emerald-200 py-3">下の牌をタップして手牌を選んでください（合計14枚で判定）</span>';
+          return;
+        }
+        var html = '';
+        for (var i = 0; i < sorted.length; i++) {
+          var gap = (total === 14 && i === sorted.length - 1) ? 'tsumo-gap' : '';
+          html += '<button type="button" data-hand-idx="' + i + '" class="focus:outline-none">' + renderTileHTML(sorted[i], 'tile-hand', gap) + '</button>';
+        }
+        container.innerHTML = html;
+      }
+
+      function renderKeyboard() {
+        var used = getAllUsedCounts34();
+        var full = getTotalTilesCount() >= 14;
+        function fill(targetId, start, count) {
+          var el = document.getElementById(targetId);
+          if (!el) return;
+          var html = '';
+          for (var i = 0; i < count; i++) {
+            var id = start + i, dis = full || used[id] >= 4;
+            html += '<button type="button" data-tile-id="' + id + '" ' + (dis ? 'disabled' : '') + ' class="w-full focus:outline-none">' + renderTileHTML(id, 'tile-key') + '</button>';
+          }
+          el.innerHTML = html;
+        }
+        fill('kb-man', 0, 9); fill('kb-pin', 9, 9); fill('kb-sou', 18, 9); fill('kb-jihai', 27, 7);
+      }
+
+      function renderDoraPicker() {
+        var grid = document.getElementById('doraPickerGrid');
+        var rows = [{ start: 0, count: 9 }, { start: 9, count: 9 }, { start: 18, count: 9 }, { start: 27, count: 7 }];
+        var html = '';
+        for (var r = 0; r < rows.length; r++) {
+          html += '<div class="grid grid-cols-5 gap-1.5 justify-items-center">';
+          for (var i = 0; i < rows[r].count; i++) {
+            var id = rows[r].start + i;
+            html += '<button type="button" data-dora-id="' + id + '" class="focus:outline-none">' + renderTileHTML(id, 'tile-mini') + '</button>';
+          }
+          html += '</div>';
+        }
+        grid.innerHTML = html;
+      }
+
+      function openMeldModal(type) {
+        activeMeldType = type;
+        var titleEl = document.getElementById('meldModalTitle');
+        var descEl = document.getElementById('meldModalDesc');
+        var gridEl = document.getElementById('meldPickerGrid');
+        var used = getAllUsedCounts34();
+        var needSlots = (type === 'kan') ? 4 : 3;
+
+        if (getTotalTilesCount() + needSlots > 14) {
+          showToast('合計14枚を超えるため追加できません');
+          return;
+        }
+
+        if (type === 'pon') {
+          titleEl.textContent = 'ポンする牌を選択（同じ牌3枚）';
+          descEl.textContent = '3枚そろう牌をタップすると「ポン」として追加されます。';
+          var pHtml = '<div class="grid grid-cols-4 gap-2">';
+          for (var i = 0; i < 34; i++) {
+            var ok = (4 - used[i]) >= 3;
+            pHtml += '<button type="button" data-meld-tiles="' + i + ',' + i + ',' + i + '" ' + (ok ? '' : 'disabled') +
+              ' class="flex flex-col items-center gap-1 p-2 rounded-xl border ' + (ok ? 'border-emerald-500/50 bg-emerald-900/60 hover:bg-emerald-800' : 'border-slate-700 bg-slate-900/40 opacity-30') + '">' +
+              renderTileHTML(i, 'tile-mini') + '<span class="text-xs font-black text-white">' + getTileInfo(i).fullName.split('（')[0] + '</span></button>';
+          }
+          pHtml += '</div>';
+          gridEl.innerHTML = pHtml;
+        } else if (type === 'kan') {
+          titleEl.textContent = 'カンする牌を選択（同じ牌4枚）';
+          descEl.textContent = '4枚そろう牌をタップすると「カン」として追加されます。';
+          var kHtml = '<div class="grid grid-cols-4 gap-2">';
+          for (var j = 0; j < 34; j++) {
+            var okK = (4 - used[j]) >= 4;
+            kHtml += '<button type="button" data-meld-tiles="' + j + ',' + j + ',' + j + ',' + j + '" ' + (okK ? '' : 'disabled') +
+              ' class="flex flex-col items-center gap-1 p-2 rounded-xl border ' + (okK ? 'border-amber-500/50 bg-emerald-900/60 hover:bg-emerald-800' : 'border-slate-700 bg-slate-900/40 opacity-30') + '">' +
+              renderTileHTML(j, 'tile-mini') + '<span class="text-xs font-black text-white">' + getTileInfo(j).fullName.split('（')[0] + '</span></button>';
+          }
+          kHtml += '</div>';
+          gridEl.innerHTML = kHtml;
+        } else {
+          titleEl.textContent = 'チーする順子を選択（連番3枚）';
+          descEl.textContent = '萬子・筒子・索子の連番3枚をタップして「チー」を追加します。';
+          var cHtml = '<div class="grid grid-cols-2 gap-2">';
+          for (var s = 0; s < 3; s++) {
+            for (var n = 0; n <= 6; n++) {
+              var a = s * 9 + n, b = a + 1, c = a + 2;
+              var okC = (4 - used[a]) >= 1 && (4 - used[b]) >= 1 && (4 - used[c]) >= 1;
+              cHtml += '<button type="button" data-meld-tiles="' + a + ',' + b + ',' + c + '" ' + (okC ? '' : 'disabled') +
+                ' class="flex items-center justify-center gap-1 p-2 rounded-xl border ' + (okC ? 'border-emerald-400/50 bg-emerald-900/60 hover:bg-emerald-800' : 'border-slate-700 bg-slate-900/40 opacity-30') + '">' +
+                renderTileHTML(a, 'tile-mini') + renderTileHTML(b, 'tile-mini') + renderTileHTML(c, 'tile-mini') + '</button>';
+            }
+          }
+          cHtml += '</div>';
+          gridEl.innerHTML = cHtml;
+        }
+
+        document.getElementById('meldModal').classList.remove('hidden');
+      }
+
+      function renderResults() {
+        var sec = document.getElementById('resultSection');
+        if (getTotalTilesCount() < 14) { sec.classList.add('hidden'); sec.innerHTML = ''; return; }
+        sec.classList.remove('hidden');
+        var sorted = state.hand.slice().sort(function (a, b) { return a - b; });
+        var sh = getOverallShanten(toCounts34(sorted), sorted.length);
+        var html = '';
+
+        if (sh === -1) {
+          var agari = evaluateAgariHand(sorted);
+          if (agari) {
+            var yBadges = '';
+            for (var y = 0; y < agari.yakuList.length; y++) {
+              var yi = agari.yakuList[y];
+              yBadges += '<span class="inline-flex items-center gap-1 bg-amber-100 border border-amber-500 text-slate-950 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black">' +
+                yi.name + ' <span class="text-rose-700">' + yi.han + '翻</span></span>';
+            }
+            var lbl = agari.ron.label ? '<span class="ml-1.5 text-xs font-black text-white bg-amber-600 px-2 py-0.5 rounded">' + agari.ron.label + '</span>' : '';
+            html += '<div class="bg-white text-slate-950 border-4 border-amber-400 rounded-2xl p-3.5 shadow-xl space-y-2">' +
+              '<div class="flex items-center justify-between">' +
+              '<span class="bg-rose-600 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full">和了（アガリ）成立！</span>' +
+              '<span class="text-xs sm:text-sm font-black text-slate-700">' + (state.isOya ? '親' : '子') + '</span></div>' +
+              '<div class="flex flex-wrap items-baseline justify-between border-b border-slate-200 pb-2 gap-2">' +
+              '<div><span class="text-xl font-black text-slate-900">' + agari.han + '翻 ' + agari.fu + '符</span>' + lbl + '</div>' +
+              '<div class="text-right"><div class="text-base sm:text-lg font-black text-rose-700">ロン ' + agari.ron.text + '</div>' +
+              '<div class="text-xs font-black text-slate-800">ツモ：' + agari.tsumo.text + '</div></div></div>' +
+              '<div class="flex flex-wrap gap-1.5">' + yBadges + '</div></div>';
+          }
+        }
+
+        var ranking = analyzeNanikiru(sorted), show = Math.min(4, ranking.length);
+        if (show > 0) {
+          html += '<div class="flex items-center justify-between pt-1"><h2 class="text-sm sm:text-base font-black text-white">切るべき牌の候補（受け入れ順）</h2><span class="text-xs font-bold text-amber-200">上位' + show + '候補</span></div>';
+          for (var i = 0; i < show; i++) {
+            var item = ranking[i], isBest = i === 0;
+            var cardCls = isBest ? 'border-4 border-amber-400 bg-white text-slate-950 shadow-xl' : 'border-2 border-emerald-400/60 bg-slate-50 text-slate-950 shadow';
+            var badge = isBest ? '<span class="bg-rose-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full whitespace-nowrap">1位 おすすめ</span>' : '<span class="bg-slate-700 text-white text-xs font-black px-2.5 py-0.5 rounded-full whitespace-nowrap">' + (i + 1) + '位候補</span>';
+            var ukeHtml = '';
+            for (var u = 0; u < item.ukeire.length; u++) {
+              var uk = item.ukeire[u];
+              ukeHtml += '<div class="inline-flex flex-col items-center bg-emerald-900/10 rounded-lg p-1 border border-slate-300">' + renderTileHTML(uk.id, 'tile-mini') + '<span class="text-[11px] font-black text-slate-900 mt-0.5">残' + uk.count + '</span></div>';
+            }
+            var info = getTileInfo(item.discardId);
+            html += '<div class="' + cardCls + ' rounded-2xl p-3 space-y-2">' +
+              '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0">' + renderTileHTML(item.discardId, 'tile-hero') +
+              '<div class="min-w-0"><div class="flex flex-wrap items-center gap-1 mb-1">' + badge + '<span class="text-xs font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 whitespace-nowrap">' + formatShanten(item.shanten) + '</span></div>' +
+              '<div class="text-sm sm:text-base font-black text-slate-950 whitespace-nowrap">「' + info.fullName + '」を切る</div></div></div>' +
+              '<div class="text-right bg-emerald-50 border border-emerald-300 rounded-xl px-2 py-1.5 shrink-0"><div class="text-[11px] font-black text-emerald-900 whitespace-nowrap">受け入れ</div><div class="text-lg font-black text-emerald-800 whitespace-nowrap">' + item.ukeTotal + '枚</div></div></div>' +
+              '<div class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-xs sm:text-sm space-y-0.5">' +
+              '<div><span class="font-black text-amber-800">狙える役：</span><span class="font-black text-slate-950">' + item.potential.tags.join('・') + '</span></div>' +
+              '<div class="font-black text-rose-700">点数目安（' + item.potential.han + '翻）：' + item.potential.scoreText + '</div></div>' +
+              (ukeHtml ? '<div class="pt-1 border-t border-slate-200"><div class="text-xs font-black text-slate-700 mb-1">有効牌（' + item.ukeire.length + '種 ' + item.ukeTotal + '枚）</div><div class="flex flex-wrap gap-1.5">' + ukeHtml + '</div></div>' : '') + '</div>';
+          }
+        }
+        sec.innerHTML = html;
+      }
+
+      function updateAll() { renderSettings(); renderHand(); renderKeyboard(); renderResults(); }
+
+      function addTile(id) {
+        if (getTotalTilesCount() >= 14) { showToast('合計14枚までです'); return; }
+        var used = getAllUsedCounts34();
+        if (used[id] >= 4) { showToast('同じ牌は4枚までです'); return; }
+        state.hand.push(id); state.history.push(id); updateAll();
+      }
+
+      function removeHandIndex(idx) {
+        var sorted = state.hand.slice().sort(function (a, b) { return a - b; });
+        var target = sorted[idx];
+        if (target === undefined) return;
+        var pos = state.hand.indexOf(target);
+        if (pos !== -1) state.hand.splice(pos, 1);
+        updateAll();
+      }
+
+      function bindAll() {
+        document.getElementById('btnKo').addEventListener('click', function () { state.isOya = false; if (state.jikaze === 27) state.jikaze = 28; updateAll(); });
+        document.getElementById('btnOya').addEventListener('click', function () { state.isOya = true; state.jikaze = 27; updateAll(); });
+        document.getElementById('bakaze27').addEventListener('click', function () { state.bakaze = 27; updateAll(); });
+        document.getElementById('bakaze28').addEventListener('click', function () { state.bakaze = 28; updateAll(); });
+        var zIds = [27, 28, 29, 30];
+        for (var i = 0; i < zIds.length; i++) {
+          (function (zid) { document.getElementById('jikaze' + zid).addEventListener('click', function () { state.jikaze = zid; state.isOya = zid === 27; updateAll(); }); })(zIds[i]);
+        }
+
+        document.getElementById('btnRiichi').addEventListener('click', function () {
+          if (state.melds.length > 0) return;
+          state.riichi = !state.riichi;
+          updateAll();
+        });
+
+        document.getElementById('btnAddPon').addEventListener('click', function () { openMeldModal('pon'); });
+        document.getElementById('btnAddChi').addEventListener('click', function () { openMeldModal('chi'); });
+        document.getElementById('btnAddKan').addEventListener('click', function () { openMeldModal('kan'); });
+        document.getElementById('btnCloseMeld').addEventListener('click', function () { document.getElementById('meldModal').classList.add('hidden'); });
+
+        document.getElementById('meldPickerGrid').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-meld-tiles]');
+          if (!btn || btn.disabled) return;
+          var parts = btn.getAttribute('data-meld-tiles').split(',');
+          var tiles = [];
+          for (var p = 0; p < parts.length; p++) tiles.push(parseInt(parts[p], 10));
+          state.melds.push({ type: activeMeldType, tiles: tiles });
+          state.riichi = false;
+          document.getElementById('meldModal').classList.add('hidden');
+          updateAll();
+        });
+
+        document.getElementById('meldsList').addEventListener('click', function (e) {
+          var rm = e.target.closest('[data-remove-meld]');
+          if (!rm) return;
+          var idx = parseInt(rm.getAttribute('data-remove-meld'), 10);
+          state.melds.splice(idx, 1);
+          updateAll();
+        });
+
+        document.getElementById('btnOpenDora').addEventListener('click', function () { document.getElementById('doraModal').classList.remove('hidden'); renderDoraPicker(); });
+        document.getElementById('btnCloseDoraTop').addEventListener('click', function () { document.getElementById('doraModal').classList.add('hidden'); });
+        document.getElementById('btnCloseDoraBottom').addEventListener('click', function () { document.getElementById('doraModal').classList.add('hidden'); });
+        document.getElementById('btnClearDora').addEventListener('click', function () { state.doraIndicator = null; document.getElementById('doraModal').classList.add('hidden'); updateAll(); });
+
+        document.getElementById('btnUndo').addEventListener('click', function () {
+          while (state.history.length > 0) { var last = state.history.pop(); var idx = state.hand.indexOf(last); if (idx !== -1) { state.hand.splice(idx, 1); updateAll(); return; } }
+          if (state.hand.length > 0) { state.hand.pop(); updateAll(); }
+        });
+        document.getElementById('btnClear').addEventListener('click', function () { state.hand = []; state.history = []; state.melds = []; state.riichi = false; updateAll(); });
+        document.getElementById('handContainer').addEventListener('click', function (e) { var btn = e.target.closest('[data-hand-idx]'); if (btn) removeHandIndex(parseInt(btn.getAttribute('data-hand-idx'), 10)); });
+
+        var kbIds = ['kb-man', 'kb-pin', 'kb-sou', 'kb-jihai'];
+        for (var k = 0; k < kbIds.length; k++) {
+          document.getElementById(kbIds[k]).addEventListener('click', function (e) { var btn = e.target.closest('[data-tile-id]'); if (btn && !btn.disabled) addTile(parseInt(btn.getAttribute('data-tile-id'), 10)); });
+        }
+
+        document.getElementById('doraPickerGrid').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-dora-id]');
+          if (btn) {
+            var did = parseInt(btn.getAttribute('data-dora-id'), 10);
+            var used = getAllUsedCounts34();
+            if (used[did] >= 4) { showToast('すでに4枚使われています'); return; }
+            state.doraIndicator = did; document.getElementById('doraModal').classList.add('hidden'); updateAll();
+          }
+        });
+      }
+
+      bindAll();
+      updateAll();
+    })();
+  </script>
+</body>
+</html>
