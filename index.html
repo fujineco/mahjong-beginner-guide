@@ -1109,7 +1109,7 @@ button:disabled .mj-tile {
         candidates.sort(function (a, b) {
           var pa = a.ronPoints ? a.ronPoints.total : 0;
           var pb = b.ronPoints ? b.ronPoints.total : 0;
-          if (pb ! pa) return pb - pa;
+          if (pb !== pa) return pb - pa;
           return b.han - a.han;
         });
 
