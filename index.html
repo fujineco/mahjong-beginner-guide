@@ -1376,21 +1376,21 @@ button:disabled .mj-tile {
       function removeTileAt(sortedIndex) {
         var sorted = sortHand(state.hand);
         var targetId = sorted[sortedIndex];
-        if (targetId = undefined) return;
+        if (targetId === undefined) return;
 
         var idx = state.hand.indexOf(targetId);
-        if (idx ! -1) {
+        if (idx !== -1) {
           state.hand.splice(idx, 1);
         }
         updateAllUI();
       }
 
       function undoLastTile() {
-        if (state.hand.length = 0) return;
+        if (state.hand.length === 0) return;
         while (state.history.length > 0) {
           var lastId = state.history.pop();
           var idx = state.hand.indexOf(lastId);
-          if (idx ! -1) {
+          if (idx !== -1) {
             state.hand.splice(idx, 1);
             updateAllUI();
             return;
