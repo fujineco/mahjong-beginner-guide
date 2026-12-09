@@ -1484,7 +1484,7 @@ button:disabled .mj-tile {
 
       function renderKeyboard() {
         var usedCounts = toCounts34(state.hand);
-        if (state.doraIndicator !== null) usedCounts[state.doraIndicator];
+        if (state.doraIndicator !== null) usedCounts[state.doraIndicator]++;
         var isHandFull = state.hand.length >= 14;
 
         function buildSuitKeys(startId, count, targetElId) {
