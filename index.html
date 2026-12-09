@@ -707,14 +707,14 @@ button:disabled .mj-tile {
        * アガリ形判定・役・符・誤解のない点数計算
        * = */
       function isYaochu(id) {
-        return id >= 27 || id % 9 = 0 || id % 9 = 8;
+        return id >= 27 || id % 9 === 0 || id % 9 === 8;
       }
 
       function getYakuhaiHan(id) {
         var han = 0;
-        if (id = state.bakaze) han;
-        if (id = state.jikaze) han;
-        if (id >= 31 && id <= 33) han;
+        if (id === state.bakaze) han;
+        if (id === state.jikaze) han;
+        if (id >= 31 && id <= 33) han++;
         return han;
       }
 
