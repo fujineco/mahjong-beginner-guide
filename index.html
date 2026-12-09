@@ -210,7 +210,8 @@
   </div>
 
   <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-950 text-amber-300 border-2 border-amber-400 px-4 py-2.5 rounded-full text-sm font-black shadow-2xl"></div>
-    <script>
+
+  <script>
     (function () {
       'use strict';
 
@@ -226,8 +227,8 @@
         jikaze: 28,
         doraIndicator: null,
         riichi: false,
-        melds: [], // { type: 'pon'|'chi'|'minkan'|'ankan', tiles: [...] }
-        hand: [],  // 入力順（最後の1枚が14枚目のアガリ牌になる）
+        melds: [],
+        hand: [],
         history: []
       };
 
@@ -243,7 +244,6 @@
         toastTimer = setTimeout(function () { el.classList.add('opacity-0'); }, 1800);
       }
 
-      /* 合計スロット数（カンは3枚分の面子枠としてカウント） */
       function getMeldSlotsCount() {
         return state.melds.length * 3;
       }
@@ -252,7 +252,6 @@
         return state.hand.length + getMeldSlotsCount();
       }
 
-      /* 門前判定（暗槓のみなら門前扱い） */
       function isMenzenState() {
         for (var i = 0; i < state.melds.length; i++) {
           if (state.melds[i].type !== 'ankan') return false;
@@ -260,7 +259,6 @@
         return true;
       }
 
-      /* 最初の13枚枠はソート、最後の14枚目（アガリ牌）だけ右端に保持 */
       function getDisplayHand() {
         var total = getTotalTilesCount();
         if (total === 14 && state.hand.length >= 2) {
@@ -537,7 +535,6 @@
         return results;
       }
 
-      /* アガリ牌（winTile）がどの面子・雀頭に入ったかの待ち形判定 */
       function analyzeWaitPattern(dec, winTile) {
         var options = [];
         if (dec.head === winTile) {
@@ -548,7 +545,7 @@
           if (m.type === 'koutsu' && m.id === winTile) {
             options.push({ type: 'shanpon', label: 'シャンポン待ち', fu: 0, isRyanmen: false, winMentsuIdx: i });
           } else if (m.type === 'shuntsu' && winTile >= m.id && winTile <= m.id + 2) {
-            var pos = winTile - m.id; // 0, 1, 2
+            var pos = winTile - m.id;
             var numStart = (m.id % 9) + 1;
             if (pos === 1) {
               options.push({ type: 'kanchan', label: 'カンチャン待ち', fu: 2, isRyanmen: false, winMentsuIdx: i });
@@ -565,7 +562,6 @@
         return options;
       }
 
-      /* 厳密なアガリ役・符・点数計算（14枚目のアガリ牌基準） */
       function evaluateAgariHand(rawHandTiles) {
         var isMenzen = isMenzenState();
         var winTile = rawHandTiles[rawHandTiles.length - 1];
@@ -580,6 +576,8 @@
 
         if (state.melds.length === 0 && calcKokushiShanten(counts) === -1) {
           candidates.push({
+            hasRonYaku: true,
+            hasTsumoYaku: true,
             yakuList: [{ name: '国士無双', han: 13 }],
             ronHan: 13, tsumoHan: 13, ronFu: 30, tsumoFu: 30, waitLabel: '特殊待ち',
             ron: calcScoreObj(13, 30, state.isOya, false),
@@ -601,13 +599,17 @@
           var sKeys = Object.keys(suitMap);
           if (sKeys.length === 1 && hasZ) { cYaku.push({ name: '混一色（ホンイツ）', han: 3 }); cHan += 3; }
           else if (sKeys.length === 1 && !hasZ) { cYaku.push({ name: '清一色（チンイツ）', han: 6 }); cHan += 6; }
-          if (doraCount > 0) { cYaku.push({ name: 'ドラ' + doraCount, han: doraCount }); cHan += doraCount; }
+          var hasRonYakuC = cHan > 0;
+          var hasTsumoYakuC = (cHan + 1) > 0;
+          if ((hasRonYakuC || hasTsumoYakuC) && doraCount > 0) { cYaku.push({ name: 'ドラ' + doraCount, han: doraCount }); cHan += doraCount; }
           var tsumoC = cHan + 1;
           candidates.push({
+            hasRonYaku: hasRonYakuC,
+            hasTsumoYaku: hasTsumoYakuC,
             yakuList: cYaku,
             ronHan: cHan, tsumoHan: tsumoC, ronFu: 25, tsumoFu: 25, waitLabel: '単騎待ち',
-            ron: calcScoreObj(cHan, 25, state.isOya, false),
-            tsumo: calcScoreObj(tsumoC, 25, state.isOya, true)
+            ron: hasRonYakuC ? calcScoreObj(cHan, 25, state.isOya, false) : null,
+            tsumo: hasTsumoYakuC ? calcScoreObj(tsumoC, 25, state.isOya, true) : null
           });
         }
 
@@ -640,7 +642,6 @@
             var yakuList = [], han = 0, shuntsu = [], koutsu = [];
             if (isMenzen && state.riichi) { yakuList.push({ name: '立直（リーチ）', han: 1 }); han += 1; }
 
-            var closedKoutsuTsumo = 0;
             var closedKoutsuRon = 0;
             for (var m2 = 0; m2 < allMentsu.length; m2++) {
               var mm = allMentsu[m2];
@@ -648,8 +649,6 @@
               else {
                 koutsu.push(mm);
                 if (!mm.open) {
-                  closedKoutsuTsumo++;
-                  /* シャンポン待ちロンで完成した刻子は明刻扱い */
                   if (!(wt.type === 'shanpon' && mm.fromHandIdx === wt.winMentsuIdx)) {
                     closedKoutsuRon++;
                   }
@@ -665,7 +664,6 @@
             }
             if (tanOk) { yakuList.push({ name: '断么九（タンヤオ）', han: 1 }); han += 1; }
 
-            /* 平和（ピンフ）：門前＋4順子＋役牌アタマでない＋リャンメン待ち */
             var isPinfu = isMenzen && (shuntsu.length === 4) && (getYakuhaiHan(head) === 0) && wt.isRyanmen;
             if (isPinfu) { yakuList.push({ name: '平和（ピンフ）', han: 1 }); han += 1; }
 
@@ -733,21 +731,26 @@
               yakuList.push({ name: '清一色（チンイツ）', han: chinHan }); han += chinHan;
             }
 
-            if (han > 0 && doraCount > 0) { yakuList.push({ name: 'ドラ' + doraCount, han: doraCount }); han += doraCount; }
+            var hasRonYaku = han > 0;
+            var hasTsumoYaku = isMenzen ? true : (han > 0);
 
-            /* 厳密な符計算（ロン符・ツモ符をそれぞれ算出） */
+            if ((hasRonYaku || hasTsumoYaku) && doraCount > 0) {
+              yakuList.push({ name: 'ドラ' + doraCount, han: doraCount });
+              han += doraCount;
+            }
+
             var ronFu = 30, tsumoFu = 20;
             if (isPinfu) {
               ronFu = 30;
               tsumoFu = 20;
             } else {
-              var headFu = getYakuhaiHan(head) * 2; // 連風牌なら4符、単役牌なら2符
+              var headFu = getYakuhaiHan(head) * 2;
               var mentsuFuRon = 0, mentsuFuTsumo = 0;
               for (var fk = 0; fk < koutsu.length; fk++) {
                 var km = koutsu[fk];
-                var baseUnit = isYaochu(km.id) ? 4 : 2; // 明刻ベース（中張2, 么九4）
+                var baseUnit = isYaochu(km.id) ? 4 : 2;
                 if (km.isKan) {
-                  var kFu = baseUnit * (km.open ? 4 : 8); // 明槓8/16, 暗槓16/32
+                  var kFu = baseUnit * (km.open ? 4 : 8);
                   mentsuFuRon += kFu;
                   mentsuFuTsumo += kFu;
                 } else {
@@ -763,28 +766,28 @@
               tsumoFu = Math.max(30, Math.ceil(rawTsumo / 10) * 10);
             }
 
-            var effRonHan = han > 0 ? han : 1;
-            var effTsumoHan = isMenzen ? (han + 1) : effRonHan;
-            var finalYaku = han > 0 ? yakuList : [{ name: '役なし（立直・ツモ・役牌などが必要）', han: 1 }];
+            var effTsumoHan = isMenzen ? (han + 1) : han;
 
             candidates.push({
-              yakuList: finalYaku,
-              ronHan: effRonHan,
+              hasRonYaku: hasRonYaku,
+              hasTsumoYaku: hasTsumoYaku,
+              yakuList: yakuList,
+              ronHan: han,
               tsumoHan: effTsumoHan,
               ronFu: ronFu,
               tsumoFu: tsumoFu,
               waitLabel: wt.label,
-              ron: calcScoreObj(effRonHan, ronFu, state.isOya, false),
-              tsumo: calcScoreObj(effTsumoHan, tsumoFu, state.isOya, true)
+              ron: hasRonYaku ? calcScoreObj(han, ronFu, state.isOya, false) : null,
+              tsumo: hasTsumoYaku ? calcScoreObj(effTsumoHan, tsumoFu, state.isOya, true) : null
             });
           }
         }
 
         candidates.sort(function (a, b) {
-          var pa = a.ron ? a.ron.total : 0, pb = b.ron ? b.ron.total : 0;
+          var pa = a.ron ? a.ron.total : (a.tsumo ? a.tsumo.total : -1);
+          var pb = b.ron ? b.ron.total : (b.tsumo ? b.tsumo.total : -1);
           if (pb !== pa) return pb - pa;
-          if (b.ronHan !== a.ronHan) return b.ronHan - a.ronHan;
-          return b.ronFu - a.ronFu;
+          return b.tsumoHan - a.tsumoHan;
         });
         return candidates[0] || null;
       }
@@ -1072,28 +1075,43 @@
 
         if (sh === -1) {
           var agari = evaluateAgariHand(disp);
-          if (agari) {
+          if (agari && (agari.hasRonYaku || agari.hasTsumoYaku)) {
             var yBadges = '';
             for (var y = 0; y < agari.yakuList.length; y++) {
               var yi = agari.yakuList[y];
               yBadges += '<span class="inline-flex items-center gap-1 bg-amber-100 border border-amber-500 text-slate-950 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black">' +
                 yi.name + ' <span class="text-rose-700">' + yi.han + '翻</span></span>';
             }
-            if (isMenzenState()) {
+            if (isMenzenState() && agari.hasTsumoYaku) {
               yBadges += '<span class="inline-flex items-center gap-1 bg-emerald-100 border border-emerald-500 text-emerald-950 px-2.5 py-1 rounded-lg text-xs font-black">ツモ時のみ 門前清自摸和＋1翻</span>';
             }
-            var lbl = agari.ron.label ? '<span class="ml-1.5 text-xs font-black text-white bg-amber-600 px-2 py-0.5 rounded">' + agari.ron.label + '</span>' : '';
+
+            var ronBlock = agari.hasRonYaku && agari.ron
+              ? '<div><span class="text-xl font-black text-slate-900">ロン ' + agari.ronHan + '翻 ' + agari.ronFu + '符</span>' +
+                (agari.ron.label ? '<span class="ml-1.5 text-xs font-black text-white bg-amber-600 px-2 py-0.5 rounded">' + agari.ron.label + '</span>' : '') + '</div>'
+              : '<div><span class="text-sm font-black text-rose-700">ロン：チョンボ（役なし）</span></div>';
+
+            var tsumoBlock = agari.hasTsumoYaku && agari.tsumo
+              ? '<div class="text-xs font-bold text-slate-600">ツモ時：' + agari.tsumoHan + '翻 ' + agari.tsumoFu + '符</div>'
+              : '';
+
+            var scoreRight = '<div class="text-right">' +
+              (agari.hasRonYaku && agari.ron ? '<div class="text-base sm:text-lg font-black text-rose-700">ロン ' + agari.ron.text + '</div>' : '') +
+              (agari.hasTsumoYaku && agari.tsumo ? '<div class="text-xs font-black text-slate-800">ツモ：' + agari.tsumo.text + '</div>' : '') +
+              '</div>';
+
             html += '<div class="bg-white text-slate-950 border-4 border-amber-400 rounded-2xl p-3.5 shadow-xl space-y-2">' +
               '<div class="flex items-center justify-between gap-2">' +
               '<div class="flex items-center gap-1.5"><span class="bg-rose-600 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full">和了（アガリ）成立！</span>' +
               '<span class="bg-slate-800 text-amber-300 text-xs font-black px-2.5 py-1 rounded-lg">' + agari.waitLabel + '</span></div>' +
               '<span class="text-xs sm:text-sm font-black text-slate-700">' + (state.isOya ? '親' : '子') + '</span></div>' +
               '<div class="flex flex-wrap items-baseline justify-between border-b border-slate-200 pb-2 gap-2">' +
-              '<div><span class="text-xl font-black text-slate-900">ロン ' + agari.ronHan + '翻 ' + agari.ronFu + '符</span>' + lbl +
-              '<div class="text-xs font-bold text-slate-600">ツモ時：' + agari.tsumoHan + '翻 ' + agari.tsumoFu + '符</div></div>' +
-              '<div class="text-right"><div class="text-base sm:text-lg font-black text-rose-700">ロン ' + agari.ron.text + '</div>' +
-              '<div class="text-xs font-black text-slate-800">ツモ：' + agari.tsumo.text + '</div></div></div>' +
+              '<div>' + ronBlock + tsumoBlock + '</div>' + scoreRight + '</div>' +
               '<div class="flex flex-wrap gap-1.5">' + yBadges + '</div></div>';
+          } else {
+            html += '<div class="bg-rose-950/90 text-rose-100 border-2 border-rose-400/80 rounded-2xl p-3 shadow-lg">' +
+              '<div class="text-sm font-black text-amber-300">チョンボ（役なし和了）</div>' +
+              '<p class="text-xs text-rose-100/95 mt-0.5">形は揃っていますが役がないためアガれません（下の「切るべき牌の候補」で手牌の組み替えを検討できます）。</p></div>';
           }
         }
 
