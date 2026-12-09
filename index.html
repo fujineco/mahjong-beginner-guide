@@ -809,11 +809,11 @@ button:disabled .mj-tile {
         var c = counts.slice();
 
         function findMentsu(idx, mentsuList, headId) {
-          if (mentsuList.length = 4) {
+          if (mentsuList.length === 4) {
             results.push({ head: headId, mentsu: mentsuList.slice() });
             return;
           }
-          while (idx < 34 && c[idx] = 0) idx;
+          while (idx < 34 && c[idx] === 0) idx++;
           if (idx >= 34) return;
 
           if (c[idx] >= 3) {
