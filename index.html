@@ -1546,7 +1546,7 @@ button:disabled .mj-tile {
         var shanten14 = getOverallShanten(counts14, 14);
         var html = '';
 
-        if (shanten14 = -1) {
+        if (shanten14 === -1) {
           var agari = evaluateAgariHand(sorted);
           if (agari && agari.han > 0) {
             var yakuBadges = '';
@@ -1594,9 +1594,9 @@ button:disabled .mj-tile {
             '<span class="text-xs font-bold text-amber-200">上位' + showCount + '候補</span>' +
           '</div>';
 
-        for (var idx = 0; idx < showCount; idx) {
+        for (var idx = 0; idx < showCount; idx++) {
           var item = ranking[idx];
-          var isBest = (idx = 0);
+          var isBest = (idx === 0);
           var cardStyle = isBest
             ? 'border-4 border-amber-400 bg-white text-slate-950 shadow-xl'
             : 'border-2 border-emerald-400/60 bg-slate-50 text-slate-950 shadow-md';
@@ -1605,7 +1605,7 @@ button:disabled .mj-tile {
             ? '<span class="bg-rose-600 text-white text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full shadow">1位 一番おすすめ</span>'
             : '<span class="bg-slate-700 text-white text-xs font-black px-2.5 py-0.5 rounded-full">' + (idx + 1) + '位候補</span>';
 
-          var shantenStyle = item.shanten = 0
+          var shantenStyle = item.shanten === 0
             ? 'text-rose-700 bg-rose-100 border-rose-400'
             : 'text-emerald-900 bg-emerald-100 border-emerald-500';
 
@@ -1614,14 +1614,14 @@ button:disabled .mj-tile {
           var ukeireHtml = '';
           if (item.ukeireTiles.length > 0) {
             var miniTiles = '';
-            for (var u = 0; u < item.ukeireTiles.length; u) {
+            for (var u = 0; u < item.ukeireTiles.length; u++) {
               var uItem = item.ukeireTiles[u];
               miniTiles += '<div class="inline-flex flex-col items-center bg-emerald-900/10 rounded-lg p-1 border border-slate-300">' +
                 renderTileHTML(uItem.id, 'mini') +
                 '<span class="text-xs font-black text-slate-900 mt-0.5">残' + uItem.count + '枚</span>' +
                 '</div>';
             }
-            ukeireHtml =
+            ukeireHtml +=
               '<div class="mt-2.5 pt-2 border-t-2 border-slate-200">' +
                 '<div class="flex items-center justify-between mb-1.5">' +
                   '<span class="text-xs sm:text-sm font-black text-slate-700">有効牌（引くと進む牌）</span>' +
@@ -1691,7 +1691,7 @@ button:disabled .mj-tile {
         document.getElementById('bakaze1').addEventListener('click', function () { setBakaze(28); });
 
         var zIds = [27, 28, 29, 30];
-        for (var i = 0; i < zIds.length; i) {
+        for (var i = 0; i < zIds.length; i++) {
           (function (zid) {
             document.getElementById('jikaze' + zid).addEventListener('click', function () {
               setJikaze(zid);
