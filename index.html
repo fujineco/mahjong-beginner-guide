@@ -865,7 +865,7 @@ button:disabled .mj-tile {
           });
         }
 
-        if (calcChiitoiShanten(counts) = -1) {
+        if (calcChiitoiShanten(counts) === -1) {
           var cYaku = [{ name: '七対子', han: 2 }];
           var cHan = 2;
 
@@ -874,7 +874,7 @@ button:disabled .mj-tile {
           var suitMap = {};
           var hasJihai = false;
 
-          for (var j = 0; j < tileIds.length; j) {
+          for (var j = 0; j < tileIds.length; j++) {
             var tid = tileIds[j];
             if (isYaochu(tid)) allTanyao = false;
             else allYaochu = false;
