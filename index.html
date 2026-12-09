@@ -13,81 +13,27 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-
     .mj-tile {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
       background: linear-gradient(170deg, #ffffff 0%, #fcf8ee 65%, #efe4c8 100%);
-      color: #0f172a;
-      border-radius: 7px;
-      border: 1.5px solid #c7b899;
-      border-top: 3px solid #15803d;
-      border-bottom: 4px solid #0f5c2c;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
-      font-weight: 900;
-      line-height: 1.05;
-      user-select: none;
-      flex-shrink: 0;
+      color: #0f172a; border-radius: 7px; border: 1.5px solid #c7b899;
+      border-top: 3px solid #15803d; border-bottom: 4px solid #0f5c2c;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45); font-weight: 900; line-height: 1.05;
+      user-select: none; flex-shrink: 0;
     }
-
-    .tile-hand {
-      width: 2.9rem;
-      height: 4.0rem;
-      font-size: 1.05rem;
-    }
-
-    @media (min-width: 440px) {
-      .tile-hand {
-        width: 3.15rem;
-        height: 4.35rem;
-        font-size: 1.15rem;
-      }
-    }
-
-    .tile-key {
-      width: 100%;
-      height: 4.35rem;
-      font-size: 1.1rem;
-    }
-
-    .tile-mini {
-      width: 2.4rem;
-      height: 3.3rem;
-      font-size: 0.9rem;
-      border-radius: 5px;
-      border-top-width: 2px;
-      border-bottom-width: 3px;
-    }
-
-    .tile-hero {
-      width: 3.45rem;
-      height: 4.75rem;
-      font-size: 1.3rem;
-    }
-
-    .tsumo-gap {
-      margin-left: 0.45rem;
-      box-shadow: 0 0 0 2.5px #fbbf24, 0 4px 8px rgba(0, 0, 0, 0.55);
-    }
-
-    .c-man { color: #b91c1c; }
-    .c-pin { color: #1d4ed8; }
-    .c-sou { color: #15803d; }
-    .c-z-black { color: #0f172a; }
-    .c-z-green { color: #15803d; }
-    .c-z-red { color: #dc2626; }
-
-    button:disabled .mj-tile {
-      opacity: 0.28;
-      filter: grayscale(70%);
-    }
+    .tile-hand { width: 2.9rem; height: 4.0rem; font-size: 1.05rem; }
+    @media (min-width: 440px) { .tile-hand { width: 3.15rem; height: 4.35rem; font-size: 1.15rem; } }
+    .tile-key { width: 100%; height: 4.35rem; font-size: 1.1rem; }
+    .tile-mini { width: 2.4rem; height: 3.3rem; font-size: 0.9rem; border-radius: 5px; border-top-width: 2px; border-bottom-width: 3px; }
+    .tile-hero { width: 3.45rem; height: 4.75rem; font-size: 1.3rem; }
+    .tsumo-gap { margin-left: 0.45rem; box-shadow: 0 0 0 2.5px #fbbf24, 0 4px 8px rgba(0, 0, 0, 0.55); }
+    .c-man { color: #b91c1c; } .c-pin { color: #1d4ed8; } .c-sou { color: #15803d; }
+    .c-z-black { color: #0f172a; } .c-z-green { color: #15803d; } .c-z-red { color: #dc2626; }
+    button:disabled .mj-tile { opacity: 0.28; filter: grayscale(70%); }
   </style>
 </head>
 <body class="min-h-screen pb-10">
   <div class="max-w-xl mx-auto px-3 pt-3 space-y-3">
-
     <header class="bg-black/45 border border-emerald-400/30 rounded-2xl p-3 shadow-lg flex items-center gap-3">
       <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-amber-400 text-slate-950 font-black text-xl shadow">雀</span>
       <div>
@@ -95,7 +41,6 @@
         <p class="text-xs text-emerald-200 font-bold">手牌をタップして切る牌と点数を判定</p>
       </div>
     </header>
-
     <section class="bg-black/40 border border-emerald-400/30 rounded-2xl p-3 shadow-lg space-y-2.5">
       <div class="grid grid-cols-3 gap-2">
         <div class="bg-emerald-950/85 rounded-xl p-2 border border-emerald-600/40">
@@ -105,7 +50,6 @@
             <button type="button" id="btnOya" class="py-2 rounded-lg font-black text-sm text-white hover:bg-emerald-800">親</button>
           </div>
         </div>
-
         <div class="bg-emerald-950/85 rounded-xl p-2 border border-emerald-600/40">
           <div class="text-xs text-emerald-200 font-black mb-1.5 text-center">場風</div>
           <div class="grid grid-cols-2 gap-1">
@@ -113,8 +57,68 @@
             <button type="button" id="bakaze28" class="py-2 rounded-lg font-black text-sm text-white hover:bg-emerald-800">南</button>
           </div>
         </div>
-
         <div class="bg-emerald-950/85 rounded-xl p-2 border border-emerald-600/40">
           <div class="text-xs text-emerald-200 font-black mb-1.5 text-center">自風</div>
           <div class="grid grid-cols-4 gap-1">
             <button type="button" id="jikaze27" class="py-1.5 rounded-lg font-black text-xs sm:text-sm text-white hover:bg-emerald-800">東</button>
+            <button type="button" id="jikaze28" class="py-1.5 rounded-lg font-black text-xs sm:text-sm bg-emerald-500 text-slate-950">南</button>
+            <button type="button" id="jikaze29" class="py-1.5 rounded-lg font-black text-xs sm:text-sm text-white hover:bg-emerald-800">西</button>
+            <button type="button" id="jikaze30" class="py-1.5 rounded-lg font-black text-xs sm:text-sm text-white hover:bg-emerald-800">北</button>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-emerald-700/40">
+        <button type="button" id="btnOpenDora" class="flex items-center gap-2 bg-white hover:bg-amber-50 text-slate-900 border-2 border-amber-400 rounded-xl px-3.5 py-2 shadow">
+          <span class="text-xs sm:text-sm font-black">ドラ表示:</span>
+          <span id="doraIndDisplay" class="inline-flex items-center justify-center"><span class="text-sm font-black text-amber-700">なし</span></span>
+        </button>
+        <div id="actualDoraBadge" class="hidden items-center gap-1.5 bg-amber-400 text-slate-950 rounded-xl px-3 py-1.5 shadow">
+          <span class="text-xs sm:text-sm font-black">ドラ</span>
+          <span id="actualDoraTile" class="inline-flex"></span>
+        </div>
+      </div>
+    </section>
+    <section class="bg-black/45 border-2 border-emerald-400/40 rounded-2xl p-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-base font-black text-white">自分の手牌</span>
+          <span id="handCountBadge" class="text-sm font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950">0 / 14枚</span>
+          <span id="currentShantenBadge" class="text-sm font-black text-amber-300"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnUndo" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-white text-xs sm:text-sm font-black text-slate-900">1枚戻る</button>
+          <button type="button" id="btnClear" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs sm:text-sm font-black text-white">全クリア</button>
+        </div>
+      </div>
+      <div id="handContainer" class="min-h-[4.6rem] flex flex-wrap items-center justify-center gap-1.5 py-2.5 px-2 bg-emerald-950/75 rounded-xl border border-emerald-700/60"></div>
+      <p class="text-xs text-emerald-100 font-bold text-center mt-1.5">※上の牌をタップすると1枚消せます（14枚目は右端に離して表示）</p>
+    </section>
+    <section id="resultSection" class="hidden bg-black/45 border-2 border-amber-400/40 rounded-2xl p-3 shadow-xl space-y-3"></section>
+    <section class="bg-emerald-950 border-2 border-emerald-400/45 rounded-2xl p-3 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-black text-white">牌をタップして手牌に追加</span>
+        <span class="text-xs font-bold text-emerald-200">通常の麻雀牌（全34種）</span>
+      </div>
+      <div class="space-y-1"><div class="text-xs font-black text-amber-300 px-1">萬子（マンズ）</div><div class="grid grid-cols-5 gap-1.5" id="kb-man"></div></div>
+      <div class="space-y-1"><div class="text-xs font-black text-sky-300 px-1">筒子（ピンズ）</div><div class="grid grid-cols-5 gap-1.5" id="kb-pin"></div></div>
+      <div class="space-y-1"><div class="text-xs font-black text-emerald-300 px-1">索子（ソーズ）</div><div class="grid grid-cols-5 gap-1.5" id="kb-sou"></div></div>
+      <div class="space-y-1"><div class="text-xs font-black text-rose-200 px-1">字牌（東南西北・白發中）</div><div class="grid grid-cols-5 gap-1.5" id="kb-jihai"></div></div>
+    </section>
+  </div>
+  <div id="doraModal" class="fixed inset-0 z-50 hidden bg-black/80 overflow-y-auto">
+    <div class="min-h-full flex items-center justify-center p-4 py-10">
+      <div class="bg-emerald-950 border-2 border-amber-400 rounded-2xl max-w-md w-full p-4 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-black text-white">ドラ表示牌を選択</h3>
+          <button type="button" id="btnCloseDoraTop" class="bg-slate-200 hover:bg-white text-slate-900 rounded-xl text-sm font-black px-3 py-1.5">閉じる</button>
+        </div>
+        <p class="text-xs text-emerald-100 font-bold">めくれている「ドラ表示牌」を選ぶと、実際のドラが自動設定されます。</p>
+        <div id="doraPickerGrid" class="space-y-2.5 py-1"></div>
+        <div class="flex justify-between pt-2.5 border-t border-emerald-800 gap-2">
+          <button type="button" id="btnClearDora" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-white text-xs sm:text-sm font-black text-slate-900">ドラ表示なし</button>
+          <button type="button" id="btnCloseDoraBottom" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs sm:text-sm font-black text-slate-950">決定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-950 text-amber-300 border-2 border-amber-400 px-4 py-2.5 rounded-full text-sm font-black shadow-2xl"></div>
