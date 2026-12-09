@@ -1472,9 +1472,9 @@ button:disabled .mj-tile {
         }
 
         var html = '';
-        for (var i = 0; i < sorted.length; i) {
+        for (var i = 0; i < sorted.length; i++) {
           var id = sorted[i];
-          var gap = (sorted.length = 14 && i = 13) ? 'tsumo-gap' : '';
+          var gap = (sorted.length === 14 && i === 13) ? 'tsumo-gap' : '';
           html += '<button type="button" data-hand-idx="' + i + '" title="タップで削除" class="' + gap + ' focus:outline-none">' +
             renderTileHTML(id, 'hand') +
             '</button>';
@@ -1484,14 +1484,14 @@ button:disabled .mj-tile {
 
       function renderKeyboard() {
         var usedCounts = toCounts34(state.hand);
-        if (state.doraIndicator ! null) usedCounts[state.doraIndicator];
+        if (state.doraIndicator !== null) usedCounts[state.doraIndicator];
         var isHandFull = state.hand.length >= 14;
 
         function buildSuitKeys(startId, count, targetElId) {
           var el = document.getElementById(targetElId);
           if (!el) return;
           var html = '';
-          for (var i = 0; i < count; i) {
+          for (var i = 0; i < count; i++) {
             var id = startId + i;
             var disabled = isHandFull || usedCounts[id] >= 4;
             var info = getTileInfo(id);
