@@ -1204,7 +1204,7 @@ button:disabled .mj-tile {
         for (var su2 = 0; su2 < 3; su2) {
           var distinctInSuit = 0;
           for (var n2 = 0; n2 < 9; n2) {
-            if (counts13[su2 * 9 + n2] > 0) distinctInSuit;
+            if (counts13[su2 * 9 + n2] > 0) distinctInSuit++;
           }
           if (distinctInSuit >= 7 && maxSuitVal < 11) {
             potential.push('一気通貫');
@@ -1213,7 +1213,7 @@ button:disabled .mj-tile {
           }
         }
 
-        if (jihaiCount = 0 && koutsuNum = 0 && pairs <= 2) {
+        if (jihaiCount === 0 && koutsuNum === 0 && pairs <= 2) {
           potential.push('平和');
           estimatedHan += 1;
         }
@@ -1223,7 +1223,7 @@ button:disabled .mj-tile {
           estimatedHan += doraTotal;
         }
 
-        if (potential.length = 0) {
+        if (potential.length === 0) {
           potential.push('立直・役牌狙い');
         }
 
