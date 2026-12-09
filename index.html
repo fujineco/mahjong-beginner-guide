@@ -1359,10 +1359,10 @@ button:disabled .mj-tile {
           return;
         }
         var usedInHand = 0;
-        for (var i = 0; i < state.hand.length; i) {
-          if (state.hand[i] = id) usedInHand;
+        for (var i = 0; i < state.hand.length; i++) {
+          if (state.hand[i] === id) usedInHand++;
         }
-        var usedInDora = (state.doraIndicator = id) ? 1 : 0;
+        var usedInDora = (state.doraIndicator === id) ? 1 : 0;
         if (usedInHand + usedInDora >= 4) {
           showToast('同じ牌は4枚までしか選べません');
           return;
