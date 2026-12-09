@@ -1025,18 +1025,18 @@ button:disabled .mj-tile {
           }
 
           var allMentsuYaochu = isYaochu(head);
-          for (var my = 0; my < mentsu.length; my) {
+          for (var my = 0; my < mentsu.length; my++) {
             var mm = mentsu[my];
-            if (mm.type = 'koutsu') {
+            if (mm.type === 'koutsu') {
               if (!isYaochu(mm.id)) allMentsuYaochu = false;
             } else {
               var sn = mm.id % 9;
-              if (sn ! 0 && sn ! 6) allMentsuYaochu = false;
+              if (sn !== 0 && sn !== 6) allMentsuYaochu = false;
             }
           }
 
           if (allMentsuYaochu) {
-            if (shuntsuList.length = 0) {
+            if (shuntsuList.length === 0) {
               yakuList.push({ name: '混老頭', han: 2 });
               han += 2;
             } else if (jihaiPresent) {
