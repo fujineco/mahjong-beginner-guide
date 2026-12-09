@@ -1425,10 +1425,10 @@ button:disabled .mj-tile {
           : 'py-2 rounded-lg font-black text-sm transition text-white hover:bg-emerald-800';
 
         var zList = [27, 28, 29, 30];
-        for (var i = 0; i < zList.length; i) {
+        for (var i = 0; i < zList.length; i++) {
           var z = zList[i];
           var el = document.getElementById('jikaze' + z);
-          el.className = state.jikaze = z
+          el.className = state.jikaze === z
             ? 'py-2 rounded-lg font-black text-xs sm:text-sm transition bg-emerald-500 text-slate-950 shadow'
             : 'py-2 rounded-lg font-black text-xs sm:text-sm transition text-white hover:bg-emerald-800';
         }
