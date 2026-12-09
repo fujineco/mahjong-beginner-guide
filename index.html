@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <link rel="apple-touch-icon" href="IMG_9208.jpeg">
   <meta charset="UTF-8">
+  <link rel="apple-touch-icon" href="IMG_9208.jpeg">
+  <link rel="icon" type="image/jpeg" href="IMG_9208.jpeg">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>麻雀 何切る・狙える役・点数ナビ</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -84,7 +85,7 @@
       <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-amber-400 text-slate-950 font-black text-xl shadow">雀</span>
       <div>
         <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">麻雀 何切る・狙える役・点数ナビ</h1>
-        <p class="text-xs text-emerald-200 font-bold">厳密符計算（待ち形・暗槓/明槓・連風牌対応）</p>
+        <p class="text-xs text-emerald-200 font-bold">厳密符計算・カンドラ複数枚・暗槓/明槓対応</p>
       </div>
     </header>
 
@@ -117,21 +118,20 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-700/40">
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btnOpenDora" class="flex items-center gap-2 bg-white hover:bg-amber-50 text-slate-900 border-2 border-amber-400 rounded-xl px-3 py-1.5 shadow">
-            <span class="text-xs sm:text-sm font-black">ドラ表示:</span>
-            <span id="doraIndDisplay" class="inline-flex items-center justify-center"><span class="text-sm font-black text-amber-700">なし</span></span>
+      <!-- ドラ表示（複数枚・カンドラ対応）＆立直 -->
+      <div class="pt-2 border-t border-emerald-700/40 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" id="btnOpenDora" class="flex items-center gap-1.5 bg-white hover:bg-amber-50 text-slate-900 border-2 border-amber-400 rounded-xl px-3 py-1.5 shadow">
+            <span class="text-xs sm:text-sm font-black">＋ドラ表示を追加</span>
+            <span id="doraCountBadge" class="text-xs font-black bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-md">0 / 5枚</span>
           </button>
-          <div id="actualDoraBadge" class="hidden items-center gap-1.5 bg-amber-400 text-slate-950 rounded-xl px-2.5 py-1.5 shadow">
-            <span class="text-xs font-black">ドラ</span>
-            <span id="actualDoraTile" class="inline-flex"></span>
-          </div>
+
+          <button type="button" id="btnRiichi" class="px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm border-2 transition shadow">
+            立直（リーチ）：OFF
+          </button>
         </div>
 
-        <button type="button" id="btnRiichi" class="px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm border-2 transition shadow">
-          立直（リーチ）：OFF
-        </button>
+        <div id="doraListArea" class="flex flex-wrap items-center gap-2"></div>
       </div>
 
       <div class="pt-2 border-t border-emerald-700/40 space-y-2">
@@ -178,19 +178,19 @@
     </section>
   </div>
 
-  <!-- ドラ選択モーダル -->
+  <!-- ドラ選択モーダル（複数枚・カンドラ対応） -->
   <div id="doraModal" class="fixed inset-0 z-50 hidden bg-black/80 overflow-y-auto">
     <div class="min-h-full flex items-center justify-center p-4 py-10">
       <div class="bg-emerald-950 border-2 border-amber-400 rounded-2xl max-w-md w-full p-4 shadow-2xl space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-black text-white">ドラ表示牌を選択</h3>
+          <h3 class="text-base font-black text-white">ドラ表示牌を追加（最大5枚）</h3>
           <button type="button" id="btnCloseDoraTop" class="bg-slate-200 hover:bg-white text-slate-900 rounded-xl text-sm font-black px-3 py-1.5">閉じる</button>
         </div>
-        <p class="text-xs text-emerald-100 font-bold">めくれている「ドラ表示牌」を選ぶと、実際のドラが自動設定されます。</p>
+        <p class="text-xs text-emerald-100 font-bold">めくれている「ドラ表示牌」をタップすると追加されます（カンで増えたカンドラも追加OK）。</p>
         <div id="doraPickerGrid" class="space-y-2.5 py-1"></div>
         <div class="flex justify-between pt-2.5 border-t border-emerald-800 gap-2">
-          <button type="button" id="btnClearDora" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-white text-xs sm:text-sm font-black text-slate-900">ドラ表示なし</button>
-          <button type="button" id="btnCloseDoraBottom" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs sm:text-sm font-black text-slate-950">決定</button>
+          <button type="button" id="btnClearDora" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs sm:text-sm font-black text-white">ドラを全クリア</button>
+          <button type="button" id="btnCloseDoraBottom" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs sm:text-sm font-black text-slate-950">完了</button>
         </div>
       </div>
     </div>
@@ -226,7 +226,7 @@
         isOya: false,
         bakaze: 27,
         jikaze: 28,
-        doraIndicator: null,
+        doraIndicators: [], // 最大5枚（最初のドラ＋カンドラ4枚）
         riichi: false,
         melds: [],
         hand: [],
@@ -381,6 +381,19 @@
         return ind === 33 ? 31 : ind + 1;
       }
 
+      /* 複数ドラ表示牌から合計ドラ枚数をカウント（重複ドラも加算） */
+      function countTotalDora(allTiles) {
+        var total = 0;
+        for (var d = 0; d < state.doraIndicators.length; d++) {
+          var actualId = getActualDoraId(state.doraIndicators[d]);
+          if (actualId === null) continue;
+          for (var i = 0; i < allTiles.length; i++) {
+            if (allTiles[i] === actualId) total++;
+          }
+        }
+        return total;
+      }
+
       function isYaochu(id) { return id >= 27 || id % 9 === 0 || id % 9 === 8; }
       function getYakuhaiHan(id) {
         var h = 0;
@@ -412,7 +425,9 @@
         for (var m = 0; m < state.melds.length; m++) {
           for (var t = 0; t < state.melds[m].tiles.length; t++) c[state.melds[m].tiles[t]]++;
         }
-        if (state.doraIndicator !== null) c[state.doraIndicator]++;
+        for (var d = 0; d < state.doraIndicators.length; d++) {
+          c[state.doraIndicators[d]]++;
+        }
         return c;
       }
 
@@ -571,8 +586,7 @@
         for (var m = 0; m < state.melds.length; m++) {
           for (var mt = 0; mt < state.melds[m].tiles.length; mt++) allTiles.push(state.melds[m].tiles[mt]);
         }
-        var doraId = getActualDoraId(state.doraIndicator), doraCount = 0;
-        for (var i = 0; i < allTiles.length; i++) { if (doraId !== null && allTiles[i] === doraId) doraCount++; }
+        var doraCount = countTotalDora(allTiles);
         var candidates = [];
 
         if (state.melds.length === 0 && calcKokushiShanten(counts) === -1) {
@@ -803,9 +817,7 @@
           for (var mt = 0; mt < state.melds[m].tiles.length; mt++) allTiles.push(state.melds[m].tiles[mt]);
         }
         var allCounts = toCounts34(allTiles);
-
-        var doraId = getActualDoraId(state.doraIndicator), doraCount = 0;
-        for (var i = 0; i < allTiles.length; i++) { if (doraId !== null && allTiles[i] === doraId) doraCount++; }
+        var doraCount = countTotalDora(allTiles);
 
         var yaoCount = 0;
         for (var y = 0; y < 34; y++) { if (isYaochu(y)) yaoCount += allCounts[y]; }
@@ -912,14 +924,25 @@
           document.getElementById('jikaze' + z).className = state.jikaze === z ? 'py-1.5 rounded-lg font-black text-xs sm:text-sm bg-emerald-500 text-slate-950' : 'py-1.5 rounded-lg font-black text-xs sm:text-sm text-white hover:bg-emerald-800';
         }
 
-        var doraDisp = document.getElementById('doraIndDisplay'), actBadge = document.getElementById('actualDoraBadge'), actTile = document.getElementById('actualDoraTile');
-        if (state.doraIndicator !== null) {
-          doraDisp.innerHTML = renderTileHTML(state.doraIndicator, 'tile-mini');
-          actTile.innerHTML = renderTileHTML(getActualDoraId(state.doraIndicator), 'tile-mini');
-          actBadge.classList.remove('hidden'); actBadge.classList.add('flex');
+        /* 複数ドラ表示エリアの描画 */
+        document.getElementById('doraCountBadge').textContent = state.doraIndicators.length + ' / 5枚';
+        var doraArea = document.getElementById('doraListArea');
+        if (state.doraIndicators.length === 0) {
+          doraArea.innerHTML = '<span class="text-xs text-emerald-300/80 font-bold">ドラ設定なし（カンドラもここから追加できます）</span>';
         } else {
-          doraDisp.innerHTML = '<span class="text-sm font-black text-amber-700">なし</span>';
-          actBadge.classList.add('hidden'); actBadge.classList.remove('flex');
+          var dHtml = '';
+          for (var d = 0; d < state.doraIndicators.length; d++) {
+            var indId = state.doraIndicators[d];
+            var actId = getActualDoraId(indId);
+            var tagTitle = d === 0 ? 'ドラ' : 'カンドラ' + d;
+            dHtml += '<div class="inline-flex items-center gap-1 bg-emerald-950/90 border border-amber-400/60 rounded-xl px-2 py-1">' +
+              '<span class="text-[11px] font-black text-amber-300">' + tagTitle + '</span>' +
+              renderTileHTML(indId, 'tile-mini') +
+              '<span class="text-xs font-black text-amber-400">→</span>' +
+              renderTileHTML(actId, 'tile-mini') +
+              '<button type="button" data-remove-dora="' + d + '" class="ml-0.5 px-1.5 py-0.5 rounded bg-rose-600/80 hover:bg-rose-500 text-white text-[11px] font-black">×</button></div>';
+          }
+          doraArea.innerHTML = dHtml;
         }
 
         var isMenzen = isMenzenState();
@@ -996,13 +1019,15 @@
 
       function renderDoraPicker() {
         var grid = document.getElementById('doraPickerGrid');
+        var used = getAllUsedCounts34();
         var rows = [{ start: 0, count: 9 }, { start: 9, count: 9 }, { start: 18, count: 9 }, { start: 27, count: 7 }];
         var html = '';
         for (var r = 0; r < rows.length; r++) {
           html += '<div class="grid grid-cols-5 gap-1.5 justify-items-center">';
           for (var i = 0; i < rows[r].count; i++) {
             var id = rows[r].start + i;
-            html += '<button type="button" data-dora-id="' + id + '" class="focus:outline-none">' + renderTileHTML(id, 'tile-mini') + '</button>';
+            var dis = used[id] >= 4 || state.doraIndicators.length >= 5;
+            html += '<button type="button" data-dora-id="' + id + '" ' + (dis ? 'disabled' : '') + ' class="focus:outline-none">' + renderTileHTML(id, 'tile-mini') + '</button>';
           }
           html += '</div>';
         }
@@ -1207,16 +1232,32 @@
           updateAll();
         });
 
-        document.getElementById('btnOpenDora').addEventListener('click', function () { document.getElementById('doraModal').classList.remove('hidden'); renderDoraPicker(); });
+        document.getElementById('btnOpenDora').addEventListener('click', function () {
+          if (state.doraIndicators.length >= 5) { showToast('ドラ表示牌は最大5枚までです'); return; }
+          document.getElementById('doraModal').classList.remove('hidden');
+          renderDoraPicker();
+        });
         document.getElementById('btnCloseDoraTop').addEventListener('click', function () { document.getElementById('doraModal').classList.add('hidden'); });
         document.getElementById('btnCloseDoraBottom').addEventListener('click', function () { document.getElementById('doraModal').classList.add('hidden'); });
-        document.getElementById('btnClearDora').addEventListener('click', function () { state.doraIndicator = null; document.getElementById('doraModal').classList.add('hidden'); updateAll(); });
+        document.getElementById('btnClearDora').addEventListener('click', function () {
+          state.doraIndicators = [];
+          document.getElementById('doraModal').classList.add('hidden');
+          updateAll();
+        });
+
+        document.getElementById('doraListArea').addEventListener('click', function (e) {
+          var rm = e.target.closest('[data-remove-dora]');
+          if (!rm) return;
+          var idx = parseInt(rm.getAttribute('data-remove-dora'), 10);
+          state.doraIndicators.splice(idx, 1);
+          updateAll();
+        });
 
         document.getElementById('btnUndo').addEventListener('click', function () {
           while (state.history.length > 0) { var last = state.history.pop(); var idx = state.hand.lastIndexOf(last); if (idx !== -1) { state.hand.splice(idx, 1); updateAll(); return; } }
           if (state.hand.length > 0) { state.hand.pop(); updateAll(); }
         });
-        document.getElementById('btnClear').addEventListener('click', function () { state.hand = []; state.history = []; state.melds = []; state.riichi = false; updateAll(); });
+        document.getElementById('btnClear').addEventListener('click', function () { state.hand = []; state.history = []; state.melds = []; state.riichi = false; state.doraIndicators = []; updateAll(); });
         document.getElementById('handContainer').addEventListener('click', function (e) { var btn = e.target.closest('[data-hand-idx]'); if (btn) removeHandIndex(parseInt(btn.getAttribute('data-hand-idx'), 10)); });
 
         var kbIds = ['kb-man', 'kb-pin', 'kb-sou', 'kb-jihai'];
@@ -1226,11 +1267,15 @@
 
         document.getElementById('doraPickerGrid').addEventListener('click', function (e) {
           var btn = e.target.closest('[data-dora-id]');
-          if (btn) {
+          if (btn && !btn.disabled) {
+            if (state.doraIndicators.length >= 5) { showToast('ドラ表示牌は最大5枚までです'); return; }
             var did = parseInt(btn.getAttribute('data-dora-id'), 10);
             var used = getAllUsedCounts34();
             if (used[did] >= 4) { showToast('すでに4枚使われています'); return; }
-            state.doraIndicator = did; document.getElementById('doraModal').classList.add('hidden'); updateAll();
+            state.doraIndicators.push(did);
+            renderDoraPicker();
+            updateAll();
+            showToast('ドラ表示を追加しました（現在 ' + state.doraIndicators.length + '枚）');
           }
         });
       }
