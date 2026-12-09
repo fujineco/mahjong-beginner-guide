@@ -1437,7 +1437,7 @@ button:disabled .mj-tile {
         var actualBadge = document.getElementById('actualDoraBadge');
         var actualTileEl = document.getElementById('actualDoraTile');
 
-        if (state.doraIndicator ! null) {
+        if (state.doraIndicator !== null) {
           doraIndEl.innerHTML = renderTileHTML(state.doraIndicator, 'mini');
           var actualId = getActualDoraId(state.doraIndicator);
           actualTileEl.innerHTML = renderTileHTML(actualId, 'mini');
