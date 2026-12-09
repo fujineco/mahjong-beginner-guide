@@ -849,13 +849,13 @@ button:disabled .mj-tile {
         var actualDoraId = getActualDoraId(state.doraIndicator);
 
         var doraCount = 0;
-        for (var i = 0; i < tileIds.length; i) {
-          if (actualDoraId ! null && tileIds[i] = actualDoraId) doraCount;
+        for (var i = 0; i < tileIds.length; i++) {
+          if (actualDoraId !== null && tileIds[i] === actualDoraId) doraCount++;
         }
 
         var candidates = [];
 
-        if (calcKokushiShanten(counts) = -1) {
+        if (calcKokushiShanten(counts) === -1) {
           candidates.push({
             yakuList: [{ name: '国士無双', han: 13 }],
             han: 13,
