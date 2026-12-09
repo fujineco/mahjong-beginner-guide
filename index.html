@@ -633,7 +633,7 @@ button:disabled .mj-tile {
           if (current < minShanten) minShanten = current;
           if (minShanten <= -1) return;
 
-          while (idx < 34 && c[idx] = 0) idx;
+          while (idx < 34 && c[idx] === 0) idx;
           if (idx >= 34) return;
 
           if (c[idx] >= 3) {
