@@ -1237,11 +1237,11 @@ button:disabled .mj-tile {
 
       function analyzeNanikiru(hand14) {
         var visibleCounts = toCounts34(hand14);
-        if (state.doraIndicator ! null) visibleCounts[state.doraIndicator];
+        if (state.doraIndicator !== null) visibleCounts[state.doraIndicator]++;
 
         var seenDiscard = {};
         var uniqueDiscardIds = [];
-        for (var i = 0; i < hand14.length; i) {
+        for (var i = 0; i < hand14.length; i++) {
           var id = hand14[i];
           if (!seenDiscard[id]) {
             seenDiscard[id] = true;
@@ -1250,12 +1250,12 @@ button:disabled .mj-tile {
         }
 
         var evaluations = [];
-        for (var u = 0; u < uniqueDiscardIds.length; u) {
+        for (var u = 0; u < uniqueDiscardIds.length; u++) {
           var discardId = uniqueDiscardIds[u];
           var removeIdx = hand14.indexOf(discardId);
           var remaining13 = [];
-          for (var r = 0; r < hand14.length; r) {
-            if (r ! removeIdx) remaining13.push(hand14[r]);
+          for (var r = 0; r < hand14.length; r++) {
+            if (r !== removeIdx) remaining13.push(hand14[r]);
           }
           var counts13 = toCounts34(remaining13);
           var shantenAfter = getOverallShanten(counts13, 13);
