@@ -1338,10 +1338,10 @@ button:disabled .mj-tile {
       }
 
       function setDoraIndicator(id) {
-        if (id ! null) {
+        if (id !== null) {
           var inHand = 0;
-          for (var i = 0; i < state.hand.length; i) {
-            if (state.hand[i] = id) inHand;
+          for (var i = 0; i < state.hand.length; i++) {
+            if (state.hand[i] === id) inHand++;
           }
           if (inHand >= 4) {
             showToast('手牌で既に4枚使われている牌です');
